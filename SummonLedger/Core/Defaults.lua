@@ -71,8 +71,14 @@ ns.ACCOUNT_DEFAULTS = {
         thanks = "You've arrived at Thoradin's Wall. Thank you for using our summoning service, good luck with the last step!",
         checkin = "{stop} {role} reporting for duty",
         logoff = "{stop} team is logging off. The {next} team logs in any moment now: stay online and accept the next summon!",
-        logoffFinal = "{stop} team is logging off: that was the last summon. Thanks for using our summoning service, and good luck with the last step!",
+        logoffFinal = "{stop} team is logging off. Thanks for using our summoning service, and good luck with the last step! The {next} team logs in now to start summoning the next group.",
     },
+}
+
+-- Earlier default texts that were replaced. A saved text still equal to one of these was never
+-- edited, so it's updated to the current default on load. Edited texts are kept.
+ns.REPLACED_DEFAULT_TEXTS = {
+    logoffFinal = { "{stop} team is logging off: that was the last summon. Thanks for using our summoning service, and good luck with the last step!" }, -- 0.5.0
 }
 
 -- Per-character settings (SummonLedgerCharDB): only what differs between one player's characters.

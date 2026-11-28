@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 - 2026-11-28 (hotfix)
+
+- Changed the Final Stop raid warning on Log off. It no longer says "that was the last summon", and it says the next team starts summoning the next group: "{stop} team is logging off. Thanks for using our summoning service, and good luck with the last step! The {next} team logs in now to start summoning the next group."
+- A saved text that still holds the old default is updated on load. Texts you edited yourself are kept.
+
 ## 0.5.0 - 2026-11-28 (beta)
 
 - New **Log off** button for Summoners and Helpers (#11). For Summoners, it sends a raid warning that this team is logging off and names the next one, then runs `/camp`.
