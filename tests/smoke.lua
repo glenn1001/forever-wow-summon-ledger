@@ -959,7 +959,7 @@ do
     -- Final Stop: the separate message, {next} = Westfall.
     ns = summonerAt(5, {})
     press(_G.SummonLedgerLogoffButton)
-    check(W.raidWarnings[#W.raidWarnings] == "Thoradin's Wall team is logging off: that was the last summon. Thanks for using our summoning service, and good luck with the last step!", "#11: Final Stop message")
+    check(W.raidWarnings[#W.raidWarnings] == "Thoradin's Wall team is logging off. Thanks for using our summoning service, and good luck with the last step! The Westfall team logs in now to start summoning the next group.", "#11: Final Stop message (got " .. tostring(W.raidWarnings[#W.raidWarnings]) .. ")")
     ns.settings.texts.logoffFinal = "{stop} done, {next} next"
     advance(10)
     press(_G.SummonLedgerLogoffButton)
@@ -989,6 +989,15 @@ do
     ns.char.role = "helper"
     local before = #W.raidWarnings
     check(press(_G.SummonLedgerLogoffButton) == "/camp" and #W.raidWarnings == before, "#11: Helper: /camp without raid warning")
+end
+
+-- 0.5.1: the old Final Stop default is replaced on load, an edited text is kept.
+do
+    local OLD = "{stop} team is logging off: that was the last summon. Thanks for using our summoning service, and good luck with the last step!"
+    local ns = loadAddon("Lock", false, { settings = { texts = { logoffFinal = OLD } } })
+    check(ns.settings.texts.logoffFinal == ns.ACCOUNT_DEFAULTS.texts.logoffFinal, "0.5.1: unedited old Final Stop text replaced")
+    ns = loadAddon("Lock", false, { settings = { texts = { logoffFinal = "my own text" } } })
+    check(ns.settings.texts.logoffFinal == "my own text", "0.5.1: edited Final Stop text kept")
 end
 
 for _, line in ipairs(handlerErrors) do
