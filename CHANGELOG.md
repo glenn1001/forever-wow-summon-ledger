@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 - 2026-11-28 (beta)
+
+- New **Log off** button for Summoners and Helpers (#11). For Summoners, it sends a raid warning that this team is logging off and names the next one, then runs `/camp`.
+  - Greyed out while Customers can still be summoned; Shift+click forces it.
+  - At Westfall it stays hidden until everyone summoned has paid, and the addon says who hasn't.
+  - The Final Stop has its own raid warning text. Both texts are account-wide settings for Summoners.
+  - Helpers get a plain `/camp` button without a raid warning.
+- When nobody is left to summon, Summon next says "Everyone has been summoned to <Stop>".
+
 ## 0.4.0 - 2026-11-28 (beta)
 
 - A character without a role gets one guessed on login and `/reload`, from its class, level and zone (#5). In a Stop's zone, a warlock of level 20+ becomes the Summoner and anyone else a Helper, at that Stop. In Stormwind City or Ironforge, or at level 60, the character becomes the Advertiser.
