@@ -70,6 +70,13 @@ ns.on("ADDON_LOADED", function(name)
     SummonLedgerCharDB = SummonLedgerCharDB or {}
     local db = SummonLedgerDB
     db.settings = Util.mergeDefaults(db.settings or {}, ns.ACCOUNT_DEFAULTS)
+    for key, oldTexts in pairs(ns.REPLACED_DEFAULT_TEXTS) do
+        for _, old in ipairs(oldTexts) do
+            if db.settings.texts[key] == old then
+                db.settings.texts[key] = ns.ACCOUNT_DEFAULTS.texts[key]
+            end
+        end
+    end
     db.ledger = db.ledger or {}
     db.shift = db.shift or { on = false }
     db.shift.state = db.shift.state or freshShiftState()
