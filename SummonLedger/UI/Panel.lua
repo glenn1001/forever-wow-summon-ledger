@@ -129,6 +129,13 @@ local function advertiserBody()
         paid[#paid + 1] = Api.displayName(c.name) .. (c.zone and (" |cff888888" .. c.zone .. "|r") or "")
     end
     lines[#lines + 1] = ("|cffffd100Paid, groups 3-4 (%d):|r %s"):format(#o.paid, table.concat(paid, ", "))
+    local toRemove = {}
+    for _, entry in ipairs(ns.Advertiser.toRemove()) do
+        toRemove[#toRemove + 1] = Api.displayName(entry.name) .. (entry.reason == "level" and " (too low)" or " (done)")
+    end
+    if #toRemove > 0 then
+        lines[#lines + 1] = "|cffff8000To remove, press Remove: " .. table.concat(toRemove, ", ") .. "|r"
+    end
     for _, problem in ipairs(ns.Advertiser.problems or {}) do
         lines[#lines + 1] = "|cffff8000" .. problem .. "|r"
     end
@@ -186,6 +193,20 @@ function Panel.refresh()
     shiftButton:SetText(ns.shiftOn() and "End Shift" or "Start Shift")
 
     inviteNextButton:SetShown(role == "advertiser")
+    if not InCombatLockdown() then
+        local removeButton = ns.Advertiser.removeButton
+        if role == "advertiser" then
+            removeButton:SetParent(panel)
+            removeButton:ClearAllPoints()
+            removeButton:SetPoint("TOPLEFT", 10, -100)
+            local waiting = #ns.Advertiser.toRemove()
+            removeButton:SetText(waiting > 0 and ("Remove (" .. waiting .. ")") or "Remove")
+            removeButton:SetAlpha(waiting > 0 and 1 or 0.5)
+            removeButton:Show()
+        else
+            removeButton:Hide()
+        end
+    end
     announceButton:SetShown(role == "advertiser")
     reportButton:SetShown(role == "summoner" or role == "helper")
 
