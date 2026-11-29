@@ -1117,6 +1117,59 @@ do
     check(button:GetAttribute("macrotext") == "/target NoMap\n/cast Ritual of Summoning", "#18: no map: falls back to the roster's zone")
 end
 
+-- ===================================================================================
+-- Issue #9: Summon pending
+-- ===================================================================================
+do
+    local ns = loadAddon("Lock Smith", true)
+    ns.char.role, ns.char.stop = "summoner", 4
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].zone = 5, "Loch Modan"
+    table.insert(W.members, { name = "Ilsirdur Bank", subgroup = 3, level = 20, zone = "Stonetalon Mountains", online = true, rank = 0 })
+    table.insert(W.members, { name = "Other Guy", subgroup = 3, level = 20, zone = "Stonetalon Mountains", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+    local button = _G.SummonLedgerSummonButton
+    local function press()
+        button.scripts.PreClick(button)
+        return button:GetAttribute("macrotext")
+    end
+
+    -- A failed cast (no spell event) doesn't make anyone pending.
+    check(press() == "/target Ilsirdur Bank\n/cast Ritual of Summoning", "#9: first Customer offered")
+    advance(1)
+    check(press() == "/target Ilsirdur Bank\n/cast Ritual of Summoning", "#9: cast failed: offered again, not pending")
+
+    -- The cast starts (SUCCEEDED and CHANNEL_START both fire): pending, the next one is offered.
+    W.target = "Ilsirdur Bank"
+    fire("UNIT_SPELLCAST_CHANNEL_START", "player", "guid", 698)
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 698)
+    check(press() == "/target Other Guy\n/cast Ritual of Summoning", "#9: pending Customer is skipped")
+    local pending = ns.Summoner.pending()
+    check(#pending == 1 and pending[1].name == "Ilsirdur Bank" and pending[1].remaining == 90, "#9: pending for 90 s")
+    advance(8)
+    ns.Panel.show()
+    check(ns.Summoner.pending()[1].remaining == 82, "#9: countdown")
+    advance(60)
+    check(press() == "/target Other Guy\n/cast Ritual of Summoning", "#9: still pending after 68 s")
+    -- Pending for 90 s, then back to its old state: offered again.
+    advance(23)
+    check(press() == "/target Ilsirdur Bank\n/cast Ritual of Summoning", "#9: after 90 s offered again")
+    check(#ns.Summoner.pending() == 0, "#9: no longer pending")
+
+    -- Arriving within 30 yards while pending: delivered, never offered again.
+    W.target = "Ilsirdur Bank"
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 698)
+    local c = memberByName("Ilsirdur Bank")
+    c.zone, c.distance = "Loch Modan", 8
+    advance(2.5)
+    c.distance = 300
+    advance(120)
+    check(press() == "/target Other Guy\n/cast Ritual of Summoning", "#9: delivered while pending: not offered again")
+    check(#ns.Summoner.pending() == 0, "#9: delivered isn't pending")
+end
+
 for _, line in ipairs(handlerErrors) do
     io.write(line, "\n")
 end

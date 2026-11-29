@@ -165,6 +165,13 @@ local function summonerBody()
     if index == 1 then
         lines[#lines + 1] = ("Free Paid-group slots: %d"):format(math.max(info.paidFree, 0))
     end
+    local pending = {}
+    for _, p in ipairs(ns.Summoner.pending()) do
+        pending[#pending + 1] = ("%s (%ds)"):format(Api.displayName(p.name), p.remaining)
+    end
+    if #pending > 0 then
+        lines[#lines + 1] = "|cffffd100Summon pending:|r " .. table.concat(pending, ", ")
+    end
     local state = ns.Summoner.logoffState()
     if state.state == "ready" then
         lines[#lines + 1] = "|cff00ff00Everyone has been summoned here: you can log off.|r"

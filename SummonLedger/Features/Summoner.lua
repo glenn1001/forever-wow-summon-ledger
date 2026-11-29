@@ -13,6 +13,8 @@ local nextSeq = 1
 local summoned = {} -- name -> { time, arrived }
 local lastInfo = { candidates = 0, paidFree = 0, delivered = 0 }
 local lastTarget = nil
+local armed = nil -- { name, time }: the Customer Summon next targeted, until the cast starts (#9)
+local ARMED_SECONDS = 10
 local whispered = {} -- name -> time of the last summon whisper (a key press fires PreClick twice)
 local SUMMON_WHISPER_COOLDOWN = 30
 
@@ -63,6 +65,10 @@ function Summoner.doneMessage(state)
         text = text .. " You can log off."
     end
     return text
+end
+
+function Summoner.pending()
+    return Rules.pendingSummons(summoned, Api.now())
 end
 
 function Summoner.status()
@@ -152,6 +158,7 @@ button:SetScript("PreClick", function(self)
         return
     end
     self:SetAttribute("macrotext", "/target " .. Api.displayName(target.name) .. "\n/cast " .. Api.summonSpellName())
+    armed = { name = target.name, time = Api.now() }
     Summoner.whisperSummonText(target)
 end)
 
@@ -165,11 +172,25 @@ local function onSummonCast(unit, _, spellID)
             return
         end
     end
-    local full = Api.unitName("target")
-    if full then
-        summoned[full] = { time = Api.now(), arrived = false }
-        Summoner.update()
+    -- Only a summon that actually started makes someone pending: a failed cast (no Soul Shard,
+    -- out of range) fires no event. Prefer the Customer the button picked; a manual cast on a
+    -- target still counts.
+    local now = Api.now()
+    local target = Api.unitName("target")
+    local name = target
+    if armed and now - armed.time < ARMED_SECONDS and (target == nil or target == armed.name) then
+        name = armed.name
     end
+    armed = nil
+    if not name then
+        return
+    end
+    local entry = summoned[name]
+    if entry and not entry.arrived and now - entry.time < 2 then
+        return -- SUCCEEDED and CHANNEL_START both fire for one cast
+    end
+    summoned[name] = { time = now, arrived = false }
+    Summoner.update()
 end
 ns.on("UNIT_SPELLCAST_SUCCEEDED", onSummonCast)
 ns.on("UNIT_SPELLCAST_CHANNEL_START", onSummonCast)
