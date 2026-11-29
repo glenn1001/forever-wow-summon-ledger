@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 - 2026-11-28
+
+First stable release, after in-game testing of every feature.
+
+- Summon pending: once a summon cast has started, that Customer is **Summon pending** for 90 seconds and Summon next skips them (#9). A failed cast doesn't count. When they arrive within 30 yards, the summon is delivered; otherwise they're offered again after 90 seconds. The panel shows pending Customers with a countdown.
+
 ## 0.5.2 - 2026-11-28 (hotfix)
 
 - Fixed: Customers in a subzone (e.g. Alexston Farmstead, Thoradin's Wall) didn't count as being in the Stop's zone (#18). Summon next skipped them, summons weren't counted as delivered, and Customers weren't thanked at the Final Stop. Zones now come from the world map; the raid list's text is only the fallback.
