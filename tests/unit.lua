@@ -397,6 +397,32 @@ test("nextStopIndex wraps after the Final Stop", function()
     eq(Rules.nextStopIndex(5, stops), 1)
 end)
 
+-- Summon pending (#9) ------------------------------------------------------------------
+
+test("pendingSummons: 30 s, delivered and expired ones left out", function()
+    eq(ns.SUMMON_PENDING_SECONDS, 30)
+    local list = Rules.pendingSummons({
+        ["A-Realm"] = { time = 990, arrived = false }, -- 20 s left
+        ["B-Realm"] = { time = 975, arrived = false }, -- 5 s left
+        ["C-Realm"] = { time = 995, arrived = true },
+        ["D-Realm"] = { time = 960, arrived = false }, -- expired
+    }, 1000)
+    eq(#list, 2)
+    eq(list[1].name, "B-Realm")
+    eq(list[1].remaining, 5)
+    eq(list[2].remaining, 20)
+end)
+
+test("Pending Customer is skipped for 30 s, then offered again", function()
+    local roster = { member(1, "P", 3, "Stonetalon Mountains"), member(2, "Q", 3, "Stonetalon Mountains") }
+    local c = ctx(4)
+    c.summoned["P-Realm"] = { time = 1000, arrived = false }
+    c.now = 1029
+    eq(Rules.nextSummonTarget(roster, c).name, "Q-Realm", "29 s: still pending")
+    c.now = 1030
+    eq(Rules.nextSummonTarget(roster, c).name, "P-Realm", "30 s: offered again")
+end)
+
 -- Messages and ledger -------------------------------------------------------------------
 
 test("splitMessage", function()

@@ -25,8 +25,8 @@ ns.SOUL_SHARD_ITEM_ID = 6265
 -- Warn the Summoner when this few summons are left.
 ns.LOW_SUMMONS_WARNING = 3
 
--- How long a sent summon counts as "on its way" before the Customer may be summoned again.
-ns.SUMMON_PENDING_SECONDS = 120
+-- How long a sent summon counts as "Summon pending" before the Customer is offered again (#9).
+ns.SUMMON_PENDING_SECONDS = 30
 
 -- A summon is delivered once the Customer is in the Stop's zone AND this close to the Summoner.
 ns.ARRIVAL_RANGE_YARDS = 30

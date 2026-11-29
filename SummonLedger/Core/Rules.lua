@@ -264,6 +264,24 @@ local function summonActive(entry, now)
     return entry ~= nil and (entry.arrived or now - entry.time < ns.SUMMON_PENDING_SECONDS)
 end
 
+-- Summons still pending (sent, not delivered, not expired), soonest to expire first:
+-- { { name, remaining } } with remaining in whole seconds.
+function Rules.pendingSummons(summoned, now)
+    local list = {}
+    for name, entry in pairs(summoned) do
+        if not entry.arrived and now - entry.time < ns.SUMMON_PENDING_SECONDS then
+            list[#list + 1] = { name = name, remaining = math.ceil(ns.SUMMON_PENDING_SECONDS - (now - entry.time)) }
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.remaining ~= b.remaining then
+            return a.remaining < b.remaining
+        end
+        return a.name < b.name
+    end)
+    return list
+end
+
 -- Who should this Summoner summon next?
 -- ctx = { stopIndex, stops, summoned = name -> { time, arrived }, joinSeq, now }
 -- summoned[name].arrived is sticky: once a Customer has been with me, walking away doesn't undo it.
