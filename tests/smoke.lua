@@ -416,6 +416,17 @@ local function trade(short, copper)
     advance(1)
 end
 
+-- Click the Advertiser's Remove button and "run" its macro: each /uninvite line removes that player.
+local function pressRemove()
+    local button = _G.SummonLedgerRemoveButton
+    button.scripts.PreClick(button)
+    local macro = button:GetAttribute("macrotext") or ""
+    for name in macro:gmatch("/uninvite ([^\n]+)") do
+        table.insert(W.uninvites, full(name))
+    end
+    return macro
+end
+
 local function contains(list, value)
     for _, v in ipairs(list) do
         if v == value then
@@ -457,7 +468,9 @@ do
     join("Lowbie", 10)
     advance(3)
     check(lastWhisperTo("Lowbie") and lastWhisperTo("Lowbie"):find("level 14"), "too-low whisper")
-    check(contains(W.uninvites, "Lowbie-" .. REALM), "low level removed")
+    check(not contains(W.uninvites, "Lowbie-" .. REALM), "low level: not kicked by itself (needs a click in Forever)")
+    check(pressRemove() == "/uninvite Lowbie", "low level: Remove button runs /uninvite")
+    check(contains(W.uninvites, "Lowbie-" .. REALM), "low level removed with the Remove button")
     leave("Lowbie")
 
     whisperFrom("Lock", "Westfall summoner reporting for duty")
@@ -534,7 +547,10 @@ do
     memberByName("Cust1").zone = "Arathi Highlands"
     advance(5)
     check(lastWhisperTo("Cust1") == ns.settings.texts.thanks, "thank-you at the Final Stop")
-    check(contains(W.uninvites, "Cust1-" .. REALM), "removed at the Final Stop")
+    check(not contains(W.uninvites, "Cust1-" .. REALM), "Final Stop: not kicked by itself")
+    check(#ns.Advertiser.toRemove() == 1, "Final Stop: waiting for the Remove button")
+    pressRemove()
+    check(contains(W.uninvites, "Cust1-" .. REALM), "removed at the Final Stop with the Remove button")
 
     -- Disconnect & rejoin of a paid Customer goes straight back to the Paid groups.
     leave("Cust2")
@@ -1081,7 +1097,11 @@ do
     done.zone, done.map = "Thoradin's Wall", 1417
     advance(5)
     check(lastWhisperTo("Done") == ns.settings.texts.thanks, "#18: thank-you at the Final Stop when the roster says a subzone")
+    pressRemove()
     check(contains(W.uninvites, full("Done")), "#18: removed at the Final Stop when the roster says a subzone")
+    leave("Done")
+    check(#ns.Advertiser.toRemove() == 0, "Remove list empties when they've left")
+    check(pressRemove() == "", "Remove with nobody waiting does nothing")
 
     -- Map can't place a member: the roster's text is still used.
     ns = loadAddon("Lock")

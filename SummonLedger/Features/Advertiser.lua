@@ -13,7 +13,10 @@ local pendingInvites = {} -- Customer name -> time invited
 local pendingStaff = {} -- Staff name -> time invited
 local replied = {} -- name -> true: got the auto-reply this session
 local levelChecked = {} -- name -> true
-local removing = {} -- name -> true: being removed, ignore further updates
+-- name -> "final" | "level": waiting to be removed with the Remove button. Removing someone
+-- (UninviteUnit, /uninvite) needs a real click or key press in Forever, so the addon can't kick
+-- by itself. Cleared when they leave the raid.
+local removing = {}
 local landedOutside = {} -- name -> true: unpaid newcomer that landed outside groups 1-2 (not "paid")
 local recentAction = {} -- "move:name" / "promote:name" -> time, so the 2 s poll doesn't repeat itself
 
@@ -200,12 +203,9 @@ local function checkLevel(m)
     end
     levelChecked[m.name] = true
     if m.level < ns.settings.minLevel then
-        removing[m.name] = true
+        removing[m.name] = "level"
         Api.whisper(m.name, Util.fill(ns.settings.texts.tooLow, { minLevel = ns.settings.minLevel }))
-        C_Timer.After(1, function()
-            Api.uninvite(m.name)
-        end)
-        ns.print(("%s is level %d: told them and removed them."):format(Api.displayName(m.name), m.level))
+        ns.print(("|cffff8000%s is level %d: told them. Press Remove to remove them.|r"):format(Api.displayName(m.name), m.level))
     end
 end
 
@@ -239,13 +239,10 @@ local function handleArrival(arrival)
         return
     end
     if arrival.stopIndex == #ns.settings.stops and Rules.isPaidGroup(m.subgroup) then
-        removing[m.name] = true
+        removing[m.name] = "final"
         state().paid[m.name] = nil
         Api.whisper(m.name, ns.settings.texts.thanks)
-        C_Timer.After(3, function()
-            Api.uninvite(m.name)
-        end)
-        ns.print(Api.displayName(m.name) .. " reached the Final Stop: thanked and removed.")
+        ns.print("|cffff8000" .. Api.displayName(m.name) .. " reached the Final Stop: thanked. Press Remove to remove them.|r")
     end
 end
 
@@ -409,6 +406,47 @@ end)
 C_Timer.NewTicker(2, function()
     if active() and IsInRaid() then
         Advertiser.update()
+    end
+end)
+
+-- Customers waiting for the Remove button, in raid order: { { name, reason } }.
+function Advertiser.toRemove()
+    local list = {}
+    for _, m in ipairs(Api.readRoster()) do
+        if removing[m.name] then
+            list[#list + 1] = { name = m.name, reason = removing[m.name] }
+        end
+    end
+    return list
+end
+
+-- The Remove button: a secure macro button that runs /uninvite for each Customer waiting to be
+-- removed. Only a real click or key press may remove raid members.
+local removeButton = CreateFrame("Button", "SummonLedgerRemoveButton", UIParent, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+removeButton:SetSize(110, 22)
+removeButton:SetText("Remove")
+removeButton:RegisterForClicks("AnyUp", "AnyDown")
+removeButton:SetAttribute("type", "macro")
+removeButton:SetAttribute("macrotext", "")
+removeButton:Hide()
+Advertiser.removeButton = removeButton
+
+removeButton:SetScript("PreClick", function(self)
+    if InCombatLockdown() then
+        return
+    end
+    local lines, length = {}, 0
+    for _, entry in ipairs(Advertiser.toRemove()) do
+        local line = "/uninvite " .. Api.displayName(entry.name)
+        if length + #line + 1 > 255 then
+            break -- a macro holds 255 characters: the rest goes with the next click
+        end
+        lines[#lines + 1] = line
+        length = length + #line + 1
+    end
+    self:SetAttribute("macrotext", table.concat(lines, "\n"))
+    if #lines == 0 then
+        ns.print("Nobody to remove.")
     end
 end)
 

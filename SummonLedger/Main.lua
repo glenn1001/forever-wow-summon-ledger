@@ -3,6 +3,7 @@ local _, ns = ...
 
 BINDING_HEADER_SUMMONLEDGER = "SummonLedger"
 _G["BINDING_NAME_CLICK SummonLedgerSummonButton:LeftButton"] = "Summon next customer"
+_G["BINDING_NAME_CLICK SummonLedgerRemoveButton:LeftButton"] = "Remove finished / too-low Customers"
 BINDING_NAME_SUMMONLEDGER_INVITE_NEXT = "Invite next from the waitlist"
 BINDING_NAME_SUMMONLEDGER_TOGGLE = "Show/hide the panel"
 
