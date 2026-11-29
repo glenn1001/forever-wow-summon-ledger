@@ -135,6 +135,35 @@ function Api.setRaidSubgroup(index, group)
     SetRaidSubgroup(index, group)
 end
 
+-- Zone a group member is in, from the world map (#18). The roster's zone text is sometimes a
+-- subzone ("Alexston Farmstead" instead of "Westfall"); the map is climbed up to its zone, so
+-- subzone and micro-dungeon maps still give the zone. Returns name, mapID, or nil when the map
+-- can't place the unit (e.g. in an instance or another continent's loading screen).
+local ZONE_MAP_TYPE = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+function Api.unitZone(unit)
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetMapInfo) then
+        return nil
+    end
+    local mapID = C_Map.GetBestMapForUnit(unit)
+    for _ = 1, 10 do
+        if mapID == nil or isSecret(mapID) then
+            return nil
+        end
+        local info = C_Map.GetMapInfo(mapID)
+        if not info then
+            return nil
+        end
+        if info.mapType == ZONE_MAP_TYPE then
+            return info.name, mapID
+        end
+        if info.mapType < ZONE_MAP_TYPE then
+            return nil -- continent or world: not inside a zone
+        end
+        mapID = info.parentMapID
+    end
+    return nil
+end
+
 -- Snapshot of the group as plain tables (see Rules.lua). In a party, everyone counts as group 1.
 function Api.readRoster()
     local roster = {}
@@ -157,7 +186,8 @@ function Api.readRoster()
                     rank = (not isSecret(rank) and rank) or 0,
                     subgroup = subgroup,
                     level = (not isSecret(level) and level) or 0,
-                    zone = (not isSecret(zone) and zone) or nil,
+                    -- The map's zone first; the roster's text (maybe a subzone) only as a fallback.
+                    zone = Api.unitZone("raid" .. i) or (not isSecret(zone) and zone) or nil,
                     online = (not isSecret(online) and online) and true or false,
                 }
             end
@@ -174,7 +204,7 @@ function Api.readRoster()
                         rank = UnitIsGroupLeader(unit) and 2 or 0,
                         subgroup = 1,
                         level = UnitLevel(unit) or 0,
-                        zone = nil,
+                        zone = Api.unitZone(unit),
                         online = UnitIsConnected(unit) and true or false,
                     }
                 end

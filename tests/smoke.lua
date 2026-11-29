@@ -233,6 +233,27 @@ local function setupGlobals()
         W.members[index].subgroup = group
     end
     _G.GetTargetTradeMoney = function() return W.tradeMoney end
+    -- World map (#18): a member's `map` field is the map they're on (nil = map can't place them).
+    -- mapType 2 = continent, 3 = zone, 5 = micro (subzone-like map below a zone).
+    local MAPS = {
+        [1415] = { name = "Eastern Kingdoms", mapType = 2, parentMapID = 946 },
+        [1414] = { name = "Kalimdor", mapType = 2, parentMapID = 946 },
+        [1436] = { name = "Westfall", mapType = 3, parentMapID = 1415 },
+        [1442] = { name = "Stonetalon Mountains", mapType = 3, parentMapID = 1414 },
+        [1432] = { name = "Loch Modan", mapType = 3, parentMapID = 1415 },
+        [1417] = { name = "Arathi Highlands", mapType = 3, parentMapID = 1415 },
+        [9001] = { name = "Deadmines Entrance", mapType = 5, parentMapID = 1436 },
+    }
+    _G.Enum = { UIMapType = { Zone = 3 } }
+    _G.C_Map = {
+        GetBestMapForUnit = function(unit)
+            local i = unit == "player" and 1 or tonumber(unit:match("^raid(%d+)$"))
+            return i and W.members[i] and W.members[i].map
+        end,
+        GetMapInfo = function(id)
+            return MAPS[id]
+        end,
+    }
     _G.UnitDistanceSquared = function(unit)
         local m = W.members[tonumber(unit:match("raid(%d+)"))]
         if m and m.distance then
@@ -395,6 +416,17 @@ local function trade(short, copper)
     advance(1)
 end
 
+-- Click the Advertiser's Remove button and "run" its macro: each /uninvite line removes that player.
+local function pressRemove()
+    local button = _G.SummonLedgerRemoveButton
+    button.scripts.PreClick(button)
+    local macro = button:GetAttribute("macrotext") or ""
+    for name in macro:gmatch("/uninvite ([^\n]+)") do
+        table.insert(W.uninvites, full(name))
+    end
+    return macro
+end
+
 local function contains(list, value)
     for _, v in ipairs(list) do
         if v == value then
@@ -436,7 +468,9 @@ do
     join("Lowbie", 10)
     advance(3)
     check(lastWhisperTo("Lowbie") and lastWhisperTo("Lowbie"):find("level 14"), "too-low whisper")
-    check(contains(W.uninvites, "Lowbie-" .. REALM), "low level removed")
+    check(not contains(W.uninvites, "Lowbie-" .. REALM), "low level: not kicked by itself (needs a click in Forever)")
+    check(pressRemove() == "/uninvite Lowbie", "low level: Remove button runs /uninvite")
+    check(contains(W.uninvites, "Lowbie-" .. REALM), "low level removed with the Remove button")
     leave("Lowbie")
 
     whisperFrom("Lock", "Westfall summoner reporting for duty")
@@ -513,7 +547,10 @@ do
     memberByName("Cust1").zone = "Arathi Highlands"
     advance(5)
     check(lastWhisperTo("Cust1") == ns.settings.texts.thanks, "thank-you at the Final Stop")
-    check(contains(W.uninvites, "Cust1-" .. REALM), "removed at the Final Stop")
+    check(not contains(W.uninvites, "Cust1-" .. REALM), "Final Stop: not kicked by itself")
+    check(#ns.Advertiser.toRemove() == 1, "Final Stop: waiting for the Remove button")
+    pressRemove()
+    check(contains(W.uninvites, "Cust1-" .. REALM), "removed at the Final Stop with the Remove button")
 
     -- Disconnect & rejoin of a paid Customer goes straight back to the Paid groups.
     leave("Cust2")
@@ -998,6 +1035,86 @@ do
     check(ns.settings.texts.logoffFinal == ns.ACCOUNT_DEFAULTS.texts.logoffFinal, "0.5.1: unedited old Final Stop text replaced")
     ns = loadAddon("Lock", false, { settings = { texts = { logoffFinal = "my own text" } } })
     check(ns.settings.texts.logoffFinal == "my own text", "0.5.1: edited Final Stop text kept")
+end
+
+-- ===================================================================================
+-- Issue #18: the roster's zone text can be a subzone; the map gives the zone
+-- ===================================================================================
+do
+    -- Westfall Summoner: a Customer at "Alexston Farmstead" (map: Westfall) within 30 yd is delivered.
+    local ns = loadAddon("Lock")
+    ns.char.role, ns.char.stop = "summoner", 1
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].rank, W.members[1].zone, W.members[1].map = 5, 1, "Alexston Farmstead", 1436
+    table.insert(W.members, { name = "Farm", subgroup = 1, level = 20, zone = "Elwynn Forest", online = true, rank = 0 })
+    table.insert(W.members, { name = "Next", subgroup = 1, level = 20, zone = "Elwynn Forest", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+    local button = _G.SummonLedgerSummonButton
+    button.scripts.PreClick(button)
+    W.target = "Farm"
+    fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 698)
+    local farm = memberByName("Farm")
+    farm.zone, farm.map, farm.distance = "Alexston Farmstead", 1436, 10
+    advance(2.5)
+    local _, info = ns.Summoner.status()
+    check(info.delivered == 1, "#18: Customer in a subzone of Westfall counts as delivered")
+    advance(130)
+    button.scripts.PreClick(button)
+    check(button:GetAttribute("macrotext") == "/target Next\n/cast Ritual of Summoning", "#18: delivered Customer in a subzone isn't offered again")
+    -- A micro map below Westfall also resolves to Westfall.
+    check(ns.Api.unitZone("raid1") == "Westfall", "#18: subzone map -> zone")
+    W.members[1].map = 9001
+    check(ns.Api.unitZone("raid1") == "Westfall", "#18: micro map climbs to its zone")
+    W.members[1].map = 1415
+    check(ns.Api.unitZone("raid1") == nil, "#18: continent map: no zone")
+
+    -- Loch Modan Summoner: a paid Customer at "Sun Rock Retreat" (map: Stonetalon) is offered.
+    ns = loadAddon("Lock")
+    ns.char.role, ns.char.stop = "summoner", 4
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].zone, W.members[1].map = 5, "Thelsamar", 1432
+    table.insert(W.members, { name = "Rock", subgroup = 3, level = 20, zone = "Sun Rock Retreat", map = 1442, online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+    button = _G.SummonLedgerSummonButton
+    button.scripts.PreClick(button)
+    check(button:GetAttribute("macrotext") == "/target Rock\n/cast Ritual of Summoning", "#18: Customer in a subzone of the previous Stop is offered (got " .. tostring(button:GetAttribute("macrotext")) .. ")")
+
+    -- Advertiser: a paid Customer going from "Thelsamar" (Loch Modan) to "Thoradin's Wall" (Arathi)
+    -- reached the Final Stop: thanked and removed.
+    ns = loadAddon("Adv")
+    ns.char.role = "advertiser"
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].rank = 5, 2
+    table.insert(W.members, { name = "Done", subgroup = 3, level = 20, zone = "Thelsamar", map = 1432, online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(2.5)
+    local done = memberByName("Done")
+    done.zone, done.map = "Thoradin's Wall", 1417
+    advance(5)
+    check(lastWhisperTo("Done") == ns.settings.texts.thanks, "#18: thank-you at the Final Stop when the roster says a subzone")
+    pressRemove()
+    check(contains(W.uninvites, full("Done")), "#18: removed at the Final Stop when the roster says a subzone")
+    leave("Done")
+    check(#ns.Advertiser.toRemove() == 0, "Remove list empties when they've left")
+    check(pressRemove() == "", "Remove with nobody waiting does nothing")
+
+    -- Map can't place a member: the roster's text is still used.
+    ns = loadAddon("Lock")
+    ns.char.role, ns.char.stop = "summoner", 4
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].zone = 5, "Loch Modan"
+    table.insert(W.members, { name = "NoMap", subgroup = 3, level = 20, zone = "Stonetalon Mountains", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+    button = _G.SummonLedgerSummonButton
+    button.scripts.PreClick(button)
+    check(button:GetAttribute("macrotext") == "/target NoMap\n/cast Ritual of Summoning", "#18: no map: falls back to the roster's zone")
 end
 
 for _, line in ipairs(handlerErrors) do
