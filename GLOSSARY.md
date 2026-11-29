@@ -45,7 +45,7 @@ Westfall. Its summon is free and open to every Customer in the Waiting and Paid 
 Thoradin's Wall. Arriving there completes the Package.
 
 **Delivered summon**
-A summon counts as delivered once the Customer has stood in the Stop's zone within 30 yards of the Summoner, even if they got there without a summon. Walking away afterwards, for example to do the quest step, doesn't undo it. Until then the Customer is **Summon pending** and isn't offered again. A summon that isn't delivered within 30 seconds stops being pending, and the Customer is offered again.
+A summon counts as delivered once the Customer has stood in the Stop's zone within 30 yards of the Summoner, even if they got there without a summon. Walking away afterwards, for example to do the quest step, doesn't undo it. Until then the Customer is **Summon pending** and isn't offered again. A summon that isn't delivered within 90 seconds stops being pending, and the Customer is offered again.
 
 **Batch**
 The Customers in the Paid groups, at most ten, who are summoned through all Stops together. The next Batch only starts once the previous one has arrived at the Final Stop.
