@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2 - 2026-11-28 (hotfix)
+
+- Fixed: Customers in a subzone (e.g. Alexston Farmstead, Thoradin's Wall) didn't count as being in the Stop's zone (#18). Summon next skipped them, summons weren't counted as delivered, and Customers weren't thanked at the Final Stop. Zones now come from the world map; the raid list's text is only the fallback.
+- Changed: removing Customers needs a click. Forever blocks addons from kicking raid members by themselves. Customers who reached the Final Stop or are below the Minimum level go on a Remove list, and the Advertiser's new **Remove (N)** button (keybind "Remove finished / too-low Customers") runs `/uninvite` for all of them.
+
 ## 0.5.1 - 2026-11-28 (hotfix)
 
 - Changed the Final Stop raid warning on Log off. It no longer says "that was the last summon", and it says the next team starts summoning the next group: "{stop} team is logging off. Thanks for using our summoning service, and good luck with the last step! The {next} team logs in now to start summoning the next group."
