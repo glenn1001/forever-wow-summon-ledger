@@ -1,10 +1,10 @@
 -- Unit tests for the pure modules (Core/Util.lua, Core/Defaults.lua, Core/Rules.lua).
 -- Run from the repository root: lua5.1 tests/unit.lua
 local ns = {}
-for _, file in ipairs({ "Util", "Defaults", "Rules" }) do
+for _, file in ipairs({ "Util", "Defaults", "Rules", "Transfer" }) do
     assert(loadfile("SummonLedger/Core/" .. file .. ".lua"))("SummonLedger", ns)
 end
-local Util, Rules = ns.Util, ns.Rules
+local Util, Rules, Transfer = ns.Util, ns.Rules, ns.Transfer
 
 local passed, failed = 0, 0
 local function test(name, fn)
@@ -421,6 +421,105 @@ test("Pending Customer is skipped for 90 s, then offered again", function()
     eq(Rules.nextSummonTarget(roster, c).name, "Q-Realm", "89 s: still pending")
     c.now = 1090
     eq(Rules.nextSummonTarget(roster, c).name, "P-Realm", "90 s: offered again")
+end)
+
+-- Settings export/import (#7) -----------------------------------------------------------
+
+local function copy(t)
+    if type(t) ~= "table" then
+        return t
+    end
+    local c = {}
+    for k, v in pairs(t) do
+        c[k] = copy(v)
+    end
+    return c
+end
+
+test("base64 round trip", function()
+    for _, text in ipairs({ "", "a", "ab", "abc", "abcd", "Thoradin's Wall: \"{stop}\" | 100% ëü\n" }) do
+        eq(Transfer.base64Decode(Transfer.base64Encode(text)), text)
+    end
+    eq(Transfer.base64Encode("Man"), "TWFu")
+    eq(Transfer.base64Decode("TWE="), "Ma")
+    eq(Transfer.base64Decode("T|Fu"), nil, "invalid characters")
+    eq(Transfer.base64Decode("TWF"), nil, "wrong length")
+end)
+
+test("export and import give back the same settings", function()
+    local settings = copy(ns.ACCOUNT_DEFAULTS)
+    settings.advertiser = "Adv Lord"
+    settings.minPayment = 15000
+    settings.inviteAnyone = true
+    settings.texts.paid = "Got {amount} | thanks!"
+    settings.stops[3].summonText = ""
+    settings.stops[5].zones = "Arathi Highlands, Hillsbrad Foothills, Thoradin's Wall"
+    local text = Transfer.export(settings)
+    eq(text:sub(1, 4), "SL1:")
+    eq(text:find("[^%w%+/=:]"), nil, "only safe characters")
+    local imported = assert(Transfer.parse(text, ns.ACCOUNT_DEFAULTS))
+    eq(Transfer.countChanges(settings, imported), 0)
+    eq(imported.texts.paid, "Got {amount} | thanks!")
+    eq(imported.stops[5].zones, "Arathi Highlands, Hillsbrad Foothills, Thoradin's Wall")
+    eq(imported.inviteAnyone, true)
+    eq(Transfer.countChanges(ns.ACCOUNT_DEFAULTS, imported), 6)
+    local spaced = text:sub(1, 20) .. " \n " .. text:sub(21)
+    eq(Transfer.countChanges(settings, assert(Transfer.parse(spaced, ns.ACCOUNT_DEFAULTS))), 0, "whitespace from copy/paste is ignored")
+end)
+
+test("import rejects anything that isn't a valid settings text", function()
+    local function bad(text)
+        local result, err = Transfer.parse(text, ns.ACCOUNT_DEFAULTS)
+        return result == nil and type(err) == "string"
+    end
+    eq(bad(""), true)
+    eq(bad("hello"), true)
+    eq(bad("SL1:"), true)
+    eq(bad("SL1:!!!!"), true)
+    eq(bad("SL1:" .. Transfer.base64Encode("s5:hello")), true, "not a table")
+    eq(bad("SL1:" .. Transfer.base64Encode("ts3:keys99:short")), true, "cut off")
+    local full = Transfer.export(ns.ACCOUNT_DEFAULTS)
+    eq(bad(full:sub(1, #full - 8)), true, "truncated paste")
+    eq(bad("SL1:" .. Transfer.base64Encode('t' .. string.rep("s1:at", 12) .. "s1:a" .. string.rep("e", 1))), true, "too deep")
+    eq(bad("SL1:" .. Transfer.base64Encode("return os.exit()")), true, "never runs code")
+end)
+
+test("import keeps only known settings with the right type", function()
+    local text = "SL1:" .. Transfer.base64Encode("ts8:minLeveln20;s7:unknowns3:bads8:keywordsn5;e")
+    local imported = assert(Transfer.parse(text, ns.ACCOUNT_DEFAULTS))
+    eq(imported.minLevel, 20)
+    eq(imported.unknown, nil, "unknown key dropped")
+    eq(imported.keywords, ns.ACCOUNT_DEFAULTS.keywords, "wrong type -> default")
+    eq(imported.texts.thanks, ns.ACCOUNT_DEFAULTS.texts.thanks, "missing -> default")
+    eq(#imported.stops, 5)
+end)
+
+test("import updates an unedited replaced default text", function()
+    local settings = copy(ns.ACCOUNT_DEFAULTS)
+    local old = ns.REPLACED_DEFAULT_TEXTS.logoffFinal[1]
+    settings.texts.logoffFinal = old
+    local imported = Transfer.parse(Transfer.export(settings), ns.ACCOUNT_DEFAULTS, ns.REPLACED_DEFAULT_TEXTS)
+    eq(imported.texts.logoffFinal, ns.ACCOUNT_DEFAULTS.texts.logoffFinal)
+end)
+
+test("countChanges treats false as a value", function()
+    eq(Transfer.countChanges({ a = false }, { a = false }), 0)
+    eq(Transfer.countChanges({ a = true }, { a = false }), 1)
+    eq(Transfer.countChanges({}, { a = false }), 1)
+end)
+
+test("replace keeps the same table", function()
+    local stop = { name = "Westfall", zones = "old", extra = 1 }
+    local target = { a = 1, gone = true, stops = { stop } }
+    local source = { a = 2, t = { x = 1 }, stops = { { name = "Westfall", zones = "new" } } }
+    Transfer.replace(target, source)
+    eq(target.a, 2)
+    eq(target.gone, nil)
+    eq(target.stops[1] == stop, true, "nested table reused")
+    eq(stop.zones, "new")
+    eq(stop.extra, nil)
+    source.t.x = 9
+    eq(target.t.x, 1, "deep copy")
 end)
 
 -- Messages and ledger -------------------------------------------------------------------

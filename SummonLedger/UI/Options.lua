@@ -206,8 +206,32 @@ end
 
 -- The page --------------------------------------------------------------------------------
 
+-- Two buttons side by side in one row.
+local function buttonRow(key, visibility, buttons)
+    local f = row(key, 30, visibility)
+    local x = 16
+    for _, spec in ipairs(buttons) do
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        b:SetSize(spec.width, 22)
+        b:SetPoint("TOPLEFT", x, -4)
+        b:SetText(spec.label)
+        b:SetScript("OnClick", spec.onClick)
+        x = x + spec.width + 6
+    end
+end
+
 local function build()
     local s, c = ns.settings, ns.char
+
+    -- Settings transfer between WoW accounts (#7): every role, also without one.
+    buttonRow("transfer", "always", {
+        { label = "Export settings", width = 130, onClick = function()
+            ns.TransferDialog.showExport()
+        end },
+        { label = "Import settings", width = 130, onClick = function()
+            ns.TransferDialog.showImport()
+        end },
+    })
 
     header("h:character", "This character", "always")
     cycler("role", "Role", "always", ns.ROLES, function(v)
