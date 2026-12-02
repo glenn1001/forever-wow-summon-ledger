@@ -720,6 +720,14 @@ do
     ns.char.role = "advertiser"
     check(shown("minLevel") and shown("minPayment") and shown("text:autoReply") and shown("zones:1"), "advertiser settings")
     check(not shown("advertiserName") and not shown("summonText:1") and not shown("stop"), "advertiser: no Summoner settings")
+    local function position(key)
+        for i, k in ipairs(ns.Options.visibleKeys()) do
+            if k == key then
+                return i
+            end
+        end
+    end
+    check(position("h:payment") < position("h:customers"), "advertiser: Payment section above Customers")
     ns.char.role = "summoner"
     ns.char.stop = 4
     check(shown("advertiserName") and shown("summonText:3") and shown("zones:1") and shown("text:checkin"), "summoner settings")

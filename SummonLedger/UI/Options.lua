@@ -260,6 +260,22 @@ local function build()
     end)
     textsFor("staff")
 
+    header("h:payment", "Payment", "payment")
+    textField("minPayment", "Minimum payment (e.g. 1g 50s)", 120, "payment", function()
+        return s.minPayment > 0 and Util.formatMoney(s.minPayment) or ""
+    end, function(v)
+        if Util.trim(v) == "" then
+            s.minPayment = 0
+            return
+        end
+        local copper = Util.parseMoney(v)
+        if not copper then
+            return false
+        end
+        s.minPayment = copper
+    end)
+    textsFor("payment")
+
     header("h:customers", "Customers", "advertiser")
     textField("minLevel", "Minimum level", 60, "advertiser", function()
         return tostring(s.minLevel)
@@ -295,22 +311,6 @@ local function build()
         s.inviteTimeout = math.floor(n)
     end)
     textsFor("advertiser")
-
-    header("h:payment", "Payment", "payment")
-    textField("minPayment", "Minimum payment (e.g. 1g 50s)", 120, "payment", function()
-        return s.minPayment > 0 and Util.formatMoney(s.minPayment) or ""
-    end, function(v)
-        if Util.trim(v) == "" then
-            s.minPayment = 0
-            return
-        end
-        local copper = Util.parseMoney(v)
-        if not copper then
-            return false
-        end
-        s.minPayment = copper
-    end)
-    textsFor("payment")
 
     header("h:summon", "Summon whispers", "summoner")
     note("summonNote", "Whispered to the Customer when you press \"Summon next\". Leave a Stop empty to send nothing. Placeholders: {price} {summoner} {stop}.", "summoner")
