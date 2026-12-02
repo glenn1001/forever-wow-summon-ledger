@@ -198,6 +198,22 @@ function Rules.whisperAction(c)
     return "ignore"
 end
 
+-- Should a Summoner or Helper auto-reply "whisper the Advertiser" to this whisper (#10)?
+-- c = { text, isAdvertiser, inRaid, lastReplyAt (time() or nil), now (time()) }
+-- In the raid covers other Staff and Customers who are already in.
+function Rules.shouldStaffReply(c)
+    if c.isAdvertiser or c.inRaid then
+        return false
+    end
+    if tostring(c.text or ""):match("^%s*[<%[]") then
+        return false -- AFK/DND and addon replies: never answer an auto-reply
+    end
+    if c.lastReplyAt and c.now - c.lastReplyAt < ns.STAFF_REPLY_SECONDS then
+        return false
+    end
+    return true
+end
+
 -- Customers still needed in the Waiting groups. In a party (no raid yet) every member counts as waiting.
 function Rules.waitingFree(roster, pendingInvites, isStaff)
     local used = 0

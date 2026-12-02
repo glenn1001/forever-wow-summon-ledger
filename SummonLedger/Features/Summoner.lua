@@ -294,6 +294,60 @@ ns.on("PLAYER_ENTERING_WORLD", scheduleShardUpdate)
 ns.on("SL_SETTINGS_CHANGED", scheduleShardUpdate)
 ns.on("SL_SHIFT_CHANGED", scheduleShardUpdate)
 
+-- Auto-reply for Summoners and Helpers (#10) ----------------------------------------------
+
+function Summoner.staffReplyText()
+    local text = ns.settings.texts.staffReply or ""
+    local advertiser = Util.trim(ns.settings.advertiser)
+    if advertiser == "" then
+        -- No name set: send the text without it ("please whisper the Advertiser").
+        text = text:gsub('"{advertiser}"', "the Advertiser")
+        return ns.fill(text, { advertiser = "the Advertiser" })
+    end
+    return ns.fill(text, { advertiser = advertiser })
+end
+
+local function isAdvertiser(name)
+    local advertiser = Util.trim(ns.settings.advertiser)
+    if advertiser == "" then
+        return false
+    end
+    return name == Api.normalize(advertiser) or Api.displayName(name):lower() == advertiser:lower()
+end
+
+ns.on("CHAT_MSG_WHISPER", function(text, sender)
+    local role = ns.role()
+    if not ns.shiftOn() or (role ~= "summoner" and role ~= "helper") then
+        return
+    end
+    if Api.isSecret(text) or Api.isSecret(sender) or Util.trim(ns.settings.texts.staffReply) == "" then
+        return
+    end
+    local name = Api.normalize(sender)
+    if not name or name == Api.playerName() then
+        return
+    end
+    local inRaid = false
+    for _, m in ipairs(Api.readRoster()) do
+        if m.name == name then
+            inRaid = true
+            break
+        end
+    end
+    local replied = ns.shiftState().staffReplied
+    if not Rules.shouldStaffReply({
+        text = text,
+        isAdvertiser = isAdvertiser(name),
+        inRaid = inRaid,
+        lastReplyAt = replied[name],
+        now = time(),
+    }) then
+        return
+    end
+    replied[name] = time()
+    Api.whisper(name, Summoner.staffReplyText())
+end)
+
 -- Check-in ------------------------------------------------------------------------------
 
 function Summoner.reportForDuty()
