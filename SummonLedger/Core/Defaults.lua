@@ -73,10 +73,14 @@ ns.ACCOUNT_DEFAULTS = {
         raidWarning = "Arrived in Westfall? Trade your payment to {summoner}!",
         thanks = "You've arrived at Thoradin's Wall. Thank you for using our summoning service, good luck with the last step!",
         checkin = "{stop} {role} reporting for duty",
+        staffReply = "Hi! For more information and an invite, please whisper \"{advertiser}\".",
         logoff = "{stop} team is logging off. The {next} team logs in any moment now: stay online and accept the next summon!",
         logoffFinal = "{stop} team is logging off. Thanks for using our summoning service, and good luck with the last step! The {next} team logs in now to start summoning the next group.",
     },
 }
+
+-- Summoners and Helpers auto-reply to the same player at most this often (#10).
+ns.STAFF_REPLY_SECONDS = 600
 
 -- The Advertiser repeats the info message to the same player at most this often (#22).
 ns.INFO_REPEAT_SECONDS = 300
@@ -109,6 +113,7 @@ ns.TEXT_INFO = {
     { key = "raidWarning", label = "Raid warning: who to pay", vars = "{summoner}", use = "advertiser" },
     { key = "thanks", label = "Final Stop reached", vars = "", use = "advertiser" },
     { key = "checkin", label = "Staff check-in whisper", vars = "{stop} {role}", use = "staff" },
+    { key = "staffReply", label = "Auto-reply to whispers (empty = off)", vars = "{advertiser}", use = "staff" },
     { key = "logoff", label = "Raid warning on Log off", vars = "{stop} {next}", use = "summoner" },
     { key = "logoffFinal", label = "Raid warning on Log off at the Final Stop", vars = "{stop} {next}", use = "summoner" },
 }

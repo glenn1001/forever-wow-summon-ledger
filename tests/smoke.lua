@@ -1335,6 +1335,68 @@ do
     check(ns.settings.minPayment == 0 and ns.Rules.paymentThreshold(ns.settings) == 25000, "#23: empty Minimum payment = the Price")
 end
 
+-- ===================================================================================
+-- Issue #10: Summoners and Helpers auto-reply "whisper the Advertiser"
+-- ===================================================================================
+do
+    local ns = loadAddon("Lock Smith", true)
+    ns.char.role, ns.char.stop = "summoner", 2
+    ns.settings.advertiser = "Adv Lord"
+    W.inRaid = true
+    W.members[1].subgroup = 5
+    table.insert(W.members, { name = "Adv Lord", subgroup = 5, level = 60, zone = "Stormwind City", online = true, rank = 2 })
+    table.insert(W.members, { name = "In Raid", subgroup = 3, level = 20, zone = "The Barrens", online = true, rank = 0 })
+    whisperFrom("Stranger One", "summons?")
+    check(lastWhisperTo("Stranger One") == nil, "#10: Shift off: no reply")
+    SlashCmdList.SUMMONLEDGER("on")
+
+    whisperFrom("Stranger One", "summons?")
+    check(lastWhisperTo("Stranger One") == 'Hi! For more information and an invite, please whisper "Adv Lord".', "#10: reply names the Advertiser in quotes (got " .. tostring(lastWhisperTo("Stranger One")) .. ")")
+    local sent = #W.whispers
+    whisperFrom("Stranger One", "hello?")
+    check(#W.whispers == sent, "#10: no second reply within 10 minutes")
+    advance(601)
+    whisperFrom("Stranger One", "still there?")
+    check(#W.whispers == sent + 1, "#10: replies again after 10 minutes")
+
+    sent = #W.whispers
+    whisperFrom("Adv Lord", "hey, are you ready?")
+    whisperFrom("In Raid", "thanks!")
+    whisperFrom("Stranger Two", "<Away from Keyboard>")
+    check(#W.whispers == sent, "#10: no reply to the Advertiser, raid members or auto-replies")
+
+    -- No Advertiser name: the text without the name.
+    ns.settings.advertiser = ""
+    whisperFrom("Stranger Three", "hi")
+    check(lastWhisperTo("Stranger Three") == "Hi! For more information and an invite, please whisper the Advertiser.", "#10: no name: 'whisper the Advertiser' (got " .. tostring(lastWhisperTo("Stranger Three")) .. ")")
+
+    -- Empty text: off.
+    ns.settings.texts.staffReply = ""
+    whisperFrom("Stranger Four", "hi")
+    check(lastWhisperTo("Stranger Four") == nil, "#10: empty text turns the auto-reply off")
+
+    -- Helpers reply too; the Advertiser's own addon doesn't use this reply.
+    ns = loadAddon("Helpy Help", true, { shift = { on = true }, settings = { advertiser = "Adv Lord" } }, { role = "helper", stop = 3 })
+    whisperFrom("Stranger Five", "summon me")
+    check(lastWhisperTo("Stranger Five") == 'Hi! For more information and an invite, please whisper "Adv Lord".', "#10: Helper replies too")
+    ns = loadAddon("Adv Lord", true, { shift = { on = true } }, { role = "advertiser" })
+    whisperFrom("Stranger Six", "hi")
+    check(not whispersTo("Stranger Six"):find("please whisper"), "#10: the Advertiser doesn't send the Staff reply")
+
+    -- Settings: shown to Summoners and Helpers only.
+    local function shown(key)
+        for _, k in ipairs(ns.Options.visibleKeys()) do
+            if k == key then
+                return true
+            end
+        end
+        return false
+    end
+    check(not shown("text:staffReply"), "#10: not in the Advertiser's settings")
+    ns.char.role = "helper"
+    check(shown("text:staffReply"), "#10: in the Helper's settings")
+end
+
 for _, line in ipairs(handlerErrors) do
     io.write(line, "\n")
 end

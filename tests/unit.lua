@@ -618,6 +618,24 @@ test("import of a 1.2.0 export: its minPayment becomes the Price", function()
     eq(imported.minPayment, 25000, "default 3g, lowered to the 2.5g Price")
 end)
 
+-- Staff auto-reply (#10) ----------------------------------------------------------------
+
+test("shouldStaffReply: strangers, at most every 10 minutes, never auto-replies", function()
+    local function reply(c)
+        c.now = c.now or 10000
+        c.text = c.text or "hi, summons?"
+        return Rules.shouldStaffReply(c)
+    end
+    eq(ns.STAFF_REPLY_SECONDS, 600)
+    eq(reply({}), true)
+    eq(reply({ lastReplyAt = 9500 }), false, "within 10 minutes")
+    eq(reply({ lastReplyAt = 10000 - 600 }), true, "10 minutes later")
+    eq(reply({ isAdvertiser = true }), false, "the Advertiser")
+    eq(reply({ inRaid = true }), false, "Staff and Customers in the raid")
+    eq(reply({ text = "<Away from Keyboard>" }), false, "AFK reply")
+    eq(reply({ text = "  [DIM] auto message" }), false, "addon reply")
+end)
+
 -- Messages and ledger -------------------------------------------------------------------
 
 test("splitMessage", function()

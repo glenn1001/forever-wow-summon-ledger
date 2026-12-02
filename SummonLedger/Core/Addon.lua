@@ -75,6 +75,7 @@ local function freshShiftState()
         staff = {}, -- name -> { stop, role }: Staff who checked in (Advertiser)
         waitlist = {}, -- ordered names
         informed = {}, -- name -> time() the info message was last sent (Advertiser, #22)
+        staffReplied = {}, -- name -> time() of the last "whisper the Advertiser" reply (Staff, #10)
         reminded = {}, -- name -> true: got the Westfall pay reminder
         announced = false, -- raid warning sent for the current Batch
     }

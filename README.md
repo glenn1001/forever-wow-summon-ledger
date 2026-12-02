@@ -25,6 +25,7 @@ Several WoW accounts (WoW1, WoW2, ... under one Battle.net login) don't share se
 - **Role** (per character): Advertiser, Summoner or Helper. **Stop** (per character): which Stop this Summoner/Helper character is parked at.
   - A character without a role gets one guessed on login. In a Stop's zone, a warlock of level 20+ becomes the Summoner and anyone else a Helper, at that Stop. In Stormwind City or Ironforge, or at level 60, the character becomes the Advertiser. **Update role** on the panel (or `/sl role`) guesses again and overwrites the role.
 - **Advertiser's character name**: Summoners and Helpers whisper their check-in to this name.
+- Summoners and Helpers: during a Shift, a whisper from someone outside the raid gets an auto-reply to whisper the Advertiser, at most once every 10 minutes per player. Edit or empty it under "Auto-reply to whispers".
 - Advertiser and Westfall Summoner: set the **Price** (what every text shows as `{price}`) and the **Minimum payment** (default 3g, at most the Price): the least that moves a Customer to groups 3-4, so counter-offers that reach it are accepted. `{min_price}` works in every text too.
 - Advertiser: the info message, Ready keywords, whisper texts.
 - Summoner: a whisper per Stop, sent to the Customer on "Summon next" (empty = none). Westfall has a second text for Customers who already paid.
