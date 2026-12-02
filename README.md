@@ -20,6 +20,8 @@ Changes to the files then show up in game after `/reload`. Every Staff member ne
 
 Only **Role** and **Stop** are saved per character. Every other setting is shared by all characters on the WoW account, so you set it once.
 
+Several WoW accounts (WoW1, WoW2, ... under one Battle.net login) don't share settings. Copy them over with **Export settings** at the top of `/sl config` (or `/sl export-settings`), then **Import settings** (or `/sl import-settings`) on the other account. You confirm before your settings are replaced. Role, Stop and the ledger aren't included.
+
 - **Role** (per character): Advertiser, Summoner or Helper. **Stop** (per character): which Stop this Summoner/Helper character is parked at.
   - A character without a role gets one guessed on login. In a Stop's zone, a warlock of level 20+ becomes the Summoner and anyone else a Helper, at that Stop. In Stormwind City or Ironforge, or at level 60, the character becomes the Advertiser. **Update role** on the panel (or `/sl role`) guesses again and overwrites the role.
 - **Advertiser's character name**: Summoners and Helpers whisper their check-in to this name.
@@ -41,7 +43,7 @@ Only **Role** and **Stop** are saved per character. Every other setting is share
 
 ## Commands
 
-`/sl` panel · `/sl on|off` · `/sl config` · `/sl ledger` · `/sl export` · `/sl next` · `/sl announce` · `/sl report` · `/sl role` · `/sl reset-ledger`
+`/sl` panel · `/sl on|off` · `/sl config` · `/sl ledger` · `/sl export` · `/sl next` · `/sl announce` · `/sl report` · `/sl role` · `/sl export-settings` · `/sl import-settings` · `/sl reset-ledger`
 
 ## Tests
 

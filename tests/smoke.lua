@@ -96,6 +96,9 @@ local function setupGlobals()
     _G.ChatFontNormal = {}
     _G.UISpecialFrames = {}
     _G.StaticPopupDialogs = {}
+    _G.StaticPopup_Show = function(name, arg)
+        W.popup = { name = name, arg = arg }
+    end
     _G.SlashCmdList = {}
     _G.YES, _G.NO = "Yes", "No"
     _G.tinsert = table.insert
@@ -713,10 +716,18 @@ do
         return false
     end
     ns.char.role = "none"
-    check(shown("role") and shown("noRole") and not shown("minLevel") and not shown("advertiserName") and #ns.Options.visibleKeys() == 3, "no role: only the role selector")
+    check(shown("role") and shown("noRole") and shown("transfer") and not shown("minLevel") and not shown("advertiserName") and #ns.Options.visibleKeys() == 4, "no role: only the role selector (and Export/Import)")
     ns.char.role = "advertiser"
     check(shown("minLevel") and shown("minPayment") and shown("text:autoReply") and shown("zones:1"), "advertiser settings")
     check(not shown("advertiserName") and not shown("summonText:1") and not shown("stop"), "advertiser: no Summoner settings")
+    local function position(key)
+        for i, k in ipairs(ns.Options.visibleKeys()) do
+            if k == key then
+                return i
+            end
+        end
+    end
+    check(position("h:payment") < position("h:customers"), "advertiser: Payment section above Customers")
     ns.char.role = "summoner"
     ns.char.stop = 4
     check(shown("advertiserName") and shown("summonText:3") and shown("zones:1") and shown("text:checkin"), "summoner settings")
@@ -1168,6 +1179,55 @@ do
     advance(120)
     check(press() == "/target Other Guy\n/cast Ritual of Summoning", "#9: delivered while pending: not offered again")
     check(#ns.Summoner.pending() == 0, "#9: delivered isn't pending")
+end
+
+-- ===================================================================================
+-- Issue #7: export and import settings
+-- ===================================================================================
+do
+    -- Account A sets things up and exports.
+    local ns = loadAddon("Adv Lord", true)
+    ns.char.role = "advertiser"
+    ns.settings.advertiser = "Adv Lord"
+    ns.settings.minPayment = 12000
+    ns.settings.texts.thanks = "Thanks a lot!"
+    ns.settings.stops[1].summonText = "Westfall, pay {price}"
+    check(ns.Options.visibleKeys()[1] == "transfer", "#7: Export/Import buttons at the top of the settings page")
+    ns.char.role = "none"
+    check(ns.Options.visibleKeys()[1] == "transfer", "#7: ... also without a role")
+    SlashCmdList.SUMMONLEDGER("export-settings")
+    local text = ns.TransferDialog.box:GetText()
+    check(_G.SummonLedgerTransfer:IsShown() and text:sub(1, 4) == "SL1:", "#7: /sl export-settings shows the settings text")
+
+    -- Account B (fresh install, a Summoner) imports it.
+    ns = loadAddon("Lock Smith", true, nil, { role = "summoner", stop = 3 })
+    local stopTable = ns.settings.stops[1]
+    SlashCmdList.SUMMONLEDGER("import-settings")
+    check(_G.SummonLedgerTransfer:IsShown() and ns.TransferDialog.box:GetText() == "", "#7: /sl import-settings opens an empty box")
+
+    ns.TransferDialog.box:SetText("not a settings text")
+    ns.TransferDialog.importButton:GetScript("OnClick")()
+    check(W.popup == nil and ns.settings.minPayment == 0, "#7: invalid text: nothing changes, no confirmation")
+    check((W.printed[#W.printed] or ""):find("Can't import settings"), "#7: invalid text: error in chat")
+
+    ns.TransferDialog.box:SetText(text)
+    ns.TransferDialog.importButton:GetScript("OnClick")()
+    check(W.popup and W.popup.name == "SUMMONLEDGER_IMPORT_SETTINGS" and W.popup.arg == 4, "#7: asks to confirm, with the number of changes (got " .. tostring(W.popup and W.popup.arg) .. ")")
+    check(ns.settings.minPayment == 0, "#7: nothing changes before confirming")
+    StaticPopupDialogs.SUMMONLEDGER_IMPORT_SETTINGS.OnAccept()
+    check(ns.settings.minPayment == 12000 and ns.settings.advertiser == "Adv Lord" and ns.settings.texts.thanks == "Thanks a lot!", "#7: settings imported")
+    check(SummonLedgerDB.settings == ns.settings, "#7: saved to this account's SavedVariables")
+    check(ns.settings.stops[1] == stopTable and stopTable.summonText == "Westfall, pay {price}", "#7: the settings page's Stop tables are updated in place")
+    check(ns.char.role == "summoner" and ns.char.stop == 3, "#7: role and Stop untouched")
+    check((W.printed[#W.printed] or ""):find("4 setting"), "#7: says how many settings changed")
+    check(not _G.SummonLedgerTransfer:IsShown(), "#7: window closes after import")
+
+    -- Importing the same text again: nothing to do.
+    W.popup = nil
+    SlashCmdList.SUMMONLEDGER("import-settings")
+    ns.TransferDialog.box:SetText(text)
+    ns.TransferDialog.importButton:GetScript("OnClick")()
+    check(W.popup == nil and (W.printed[#W.printed] or ""):find("nothing to import"), "#7: same settings: nothing to import")
 end
 
 for _, line in ipairs(handlerErrors) do

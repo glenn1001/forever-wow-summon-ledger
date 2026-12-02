@@ -206,8 +206,32 @@ end
 
 -- The page --------------------------------------------------------------------------------
 
+-- Two buttons side by side in one row.
+local function buttonRow(key, visibility, buttons)
+    local f = row(key, 30, visibility)
+    local x = 16
+    for _, spec in ipairs(buttons) do
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        b:SetSize(spec.width, 22)
+        b:SetPoint("TOPLEFT", x, -4)
+        b:SetText(spec.label)
+        b:SetScript("OnClick", spec.onClick)
+        x = x + spec.width + 6
+    end
+end
+
 local function build()
     local s, c = ns.settings, ns.char
+
+    -- Settings transfer between WoW accounts (#7): every role, also without one.
+    buttonRow("transfer", "always", {
+        { label = "Export settings", width = 130, onClick = function()
+            ns.TransferDialog.showExport()
+        end },
+        { label = "Import settings", width = 130, onClick = function()
+            ns.TransferDialog.showImport()
+        end },
+    })
 
     header("h:character", "This character", "always")
     cycler("role", "Role", "always", ns.ROLES, function(v)
@@ -235,6 +259,22 @@ local function build()
         s.advertiser = Util.trim(v)
     end)
     textsFor("staff")
+
+    header("h:payment", "Payment", "payment")
+    textField("minPayment", "Minimum payment (e.g. 1g 50s)", 120, "payment", function()
+        return s.minPayment > 0 and Util.formatMoney(s.minPayment) or ""
+    end, function(v)
+        if Util.trim(v) == "" then
+            s.minPayment = 0
+            return
+        end
+        local copper = Util.parseMoney(v)
+        if not copper then
+            return false
+        end
+        s.minPayment = copper
+    end)
+    textsFor("payment")
 
     header("h:customers", "Customers", "advertiser")
     textField("minLevel", "Minimum level", 60, "advertiser", function()
@@ -271,22 +311,6 @@ local function build()
         s.inviteTimeout = math.floor(n)
     end)
     textsFor("advertiser")
-
-    header("h:payment", "Payment", "payment")
-    textField("minPayment", "Minimum payment (e.g. 1g 50s)", 120, "payment", function()
-        return s.minPayment > 0 and Util.formatMoney(s.minPayment) or ""
-    end, function(v)
-        if Util.trim(v) == "" then
-            s.minPayment = 0
-            return
-        end
-        local copper = Util.parseMoney(v)
-        if not copper then
-            return false
-        end
-        s.minPayment = copper
-    end)
-    textsFor("payment")
 
     header("h:summon", "Summon whispers", "summoner")
     note("summonNote", "Whispered to the Customer when you press \"Summon next\". Leave a Stop empty to send nothing. Placeholders: {price} {summoner} {stop}.", "summoner")
