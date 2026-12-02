@@ -636,6 +636,21 @@ test("shouldStaffReply: strangers, at most every 10 minutes, never auto-replies"
     eq(reply({ text = "  [DIM] auto message" }), false, "addon reply")
 end)
 
+-- Who takes payments (#27) --------------------------------------------------------------
+
+test("paymentAction: Advertiser and every Summoner, only for groups 1-2", function()
+    eq(Rules.paymentAction("summoner", 1), "check")
+    eq(Rules.paymentAction("summoner", 2), "check")
+    eq(Rules.paymentAction("advertiser", 2), "check")
+    eq(Rules.paymentAction("summoner", 3), "ledger", "already paid: maybe a tip")
+    eq(Rules.paymentAction("advertiser", 4), "ledger")
+    eq(Rules.paymentAction("summoner", nil), "ledger", "outside the raid: Summoner records only")
+    eq(Rules.paymentAction("advertiser", nil), "check", "outside the raid: Advertiser takes advance payments")
+    eq(Rules.paymentAction("helper", 1), "ledger")
+    eq(Rules.paymentAction("summoner", 1, true), "ledger", "Staff")
+    eq(Rules.paymentAction("summoner", 6), "ledger")
+end)
+
 -- Messages and ledger -------------------------------------------------------------------
 
 test("splitMessage", function()

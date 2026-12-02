@@ -85,7 +85,7 @@ ns.on("PLAYER_LOGIN", function()
         ns.Panel.show()
         ns.print("Your Shift is still on (" .. (ns.ROLE_LABELS[ns.role()] or "?") .. "). /sl off to end it.")
     end
-    if ns.role() == "advertiser" or ns.isFirstStopSummoner() then
+    if ns.role() == "advertiser" or ns.role() == "summoner" then
         if (ns.settings.price or 0) <= 0 then
             ns.print("|cffff8000Price isn't set yet: /sl config|r")
         end
