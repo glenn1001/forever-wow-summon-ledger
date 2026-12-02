@@ -47,8 +47,8 @@ local VISIBLE = {
     stops = function() -- zone names: whoever recognises Stops by zone
         return role() == "advertiser" or role() == "summoner"
     end,
-    payment = function() -- the Advertiser and the Summoner of the First Stop take payments
-        return role() == "advertiser" or (role() == "summoner" and ns.char.stop == 1)
+    payment = function() -- the Advertiser and every Summoner take payments (#27)
+        return role() == "advertiser" or role() == "summoner"
     end,
 }
 

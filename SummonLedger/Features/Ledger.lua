@@ -67,24 +67,15 @@ ns.Payments = Payments
 
 local pendingMoves = {} -- name -> true: paid, but moving to a Paid group had to wait (combat, no rights, full)
 
--- Only the Advertiser and the Summoner of the First Stop move payers (see GLOSSARY.md).
-local function takesPayment()
-    return ns.role() == "advertiser" or ns.isFirstStopSummoner()
-end
-
-local function isStaffMember(name)
-    if name == Api.playerName() then
-        return true
-    end
-    if ns.role() == "advertiser" and ns.shiftState().staff[name] then
-        return true
-    end
+-- The payer's raid group (nil = not in the raid) and whether they're Staff.
+local function payerInfo(name)
+    local isStaff = name == Api.playerName() or (ns.role() == "advertiser" and ns.shiftState().staff[name] ~= nil)
     for _, m in ipairs(Api.readRoster()) do
         if m.name == name then
-            return Rules.isStaffGroup(m.subgroup)
+            return m.subgroup, isStaff or Rules.isStaffGroup(m.subgroup)
         end
     end
-    return false
+    return nil, isStaff
 end
 
 function Payments.tryPendingMoves()
@@ -117,7 +108,11 @@ ns.on("SL_TRADE_DONE", function(partner, copper)
     Ledger.add(partner, copper)
     ns.print(("Received %s from %s (recorded in the ledger)."):format(Util.formatMoney(copper), Api.displayName(partner)))
 
-    if not takesPayment() or isStaffMember(partner) then
+    -- The Advertiser and every Summoner take payments, but only from Customers in groups 1-2
+    -- (and the Advertiser from players outside the raid, as an advance payment). A trade from
+    -- someone already in groups 3-4 is just recorded: maybe a tip, no whisper (#27).
+    local subgroup, payerIsStaff = payerInfo(partner)
+    if Rules.paymentAction(ns.role(), subgroup, payerIsStaff) ~= "check" then
         return
     end
     local result = Rules.applyPayment(ns.shiftState().totals, partner, copper, Rules.paymentThreshold(ns.settings), ns.settings.price)

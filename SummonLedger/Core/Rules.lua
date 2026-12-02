@@ -140,6 +140,26 @@ end
 
 -- Payments to one receiver add up within a Shift. Payments to different Staff don't (ADR 0001).
 -- totals: name -> { copper, paid }. Returns { status = "paid"|"under"|"already"|"unset", total, remaining }.
+-- What to do with a trade received during a Shift (#27). Every trade is recorded in the ledger
+-- first; this decides what happens next:
+--   "check"  payment check: whisper (paid / underpaid) and move to groups 3-4 when paid;
+--   "ledger" ledger only, no whisper: Staff, Customers already in groups 3-4 (e.g. a tip),
+--            Helpers, and Summoners paid by someone outside the raid.
+-- role: this character's role. subgroup: the payer's raid group, nil when outside the raid.
+function Rules.paymentAction(role, subgroup, payerIsStaff)
+    if payerIsStaff or (role ~= "advertiser" and role ~= "summoner") then
+        return "ledger"
+    end
+    if subgroup == nil then
+        -- Outside the raid: the Advertiser takes advance payments (and invites); Summoners don't.
+        return role == "advertiser" and "check" or "ledger"
+    end
+    if Rules.isWaitingGroup(subgroup) then
+        return "check"
+    end
+    return "ledger" -- groups 3-4 (already paid) or 5-8
+end
+
 -- The amount a Customer must have paid to one Staff member to be moved to groups 3-4 (#23):
 -- the Minimum payment, never above the Price; the Price when no Minimum payment is set.
 function Rules.paymentThreshold(settings)
