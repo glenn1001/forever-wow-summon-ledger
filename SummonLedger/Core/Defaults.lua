@@ -37,8 +37,8 @@ ns.ACCOUNT_DEFAULTS = {
     advertiser = "", -- the Advertiser's character name, for check-in whispers
     minLevel = 14,
     minPayment = 0, -- copper; 0 = not set yet (warned about, nobody is moved)
-    inviteAnyone = false, -- false = only whispers containing a keyword
-    keywords = "summon, summons, sum, inv, invite, bag, sleeping, cozy",
+    -- A whisper with one of these, after the info message was sent, gets an invite (#22).
+    readyKeywords = "invite, inv, ready, rdy, understood, agree, agreed",
     autoInviteWaitlist = false,
     inviteTimeout = 60,
     -- summonText: whispered by the Summoner on "Summon next" (empty = no whisper).
@@ -60,7 +60,7 @@ ns.ACCOUNT_DEFAULTS = {
         { name = "Thoradin's Wall", zones = "Arathi Highlands, Hillsbrad Foothills", summonText = "" },
     },
     texts = {
-        autoReply = "Hi! We summon you through the whole Cozy Sleeping Bag chain: Westfall, Barrens, Stonetalon, Loch Modan and Thoradin's Wall. Accept the raid invite and stay online. Pay after your first summon to Westfall (or trade me now), then accept every summon.",
+        info = "Hi! We summon you to all 5 stops of the Cozy Sleeping Bag chain: Westfall, The Barrens, Stonetalon, Loch Modan and Thoradin's Wall. You pay {price} to the warlock after your first summon, in Westfall. Have the gold on you, and whisper me \"ready\" when you are, then I'll invite you.",
         tooLow = "Sorry, the Cozy Sleeping Bag chain can only be started from level {minLevel}. Come back when you've reached it!",
         waitlist = "We're full right now. You're #{position} on the waitlist; you'll get an invite as soon as a spot opens.",
         spotOpen = "A spot opened up, sending you a raid invite now!",
@@ -74,6 +74,13 @@ ns.ACCOUNT_DEFAULTS = {
         logoffFinal = "{stop} team is logging off. Thanks for using our summoning service, and good luck with the last step! The {next} team logs in now to start summoning the next group.",
     },
 }
+
+-- The Advertiser repeats the info message to the same player at most this often (#22).
+ns.INFO_REPEAT_SECONDS = 300
+
+-- Settings that were removed or renamed (#22): deleted from saved settings on load.
+ns.REMOVED_SETTINGS = { "inviteAnyone", "keywords" }
+ns.REMOVED_TEXTS = { "autoReply" }
 
 -- Earlier default texts that were replaced. A saved text still equal to one of these was never
 -- edited, so it's updated to the current default on load. Edited texts are kept.
@@ -89,7 +96,7 @@ ns.CHARACTER_DEFAULTS = {
 
 -- Placeholders shown next to each text in the settings; `use` = who needs it ("payment" = takes payments).
 ns.TEXT_INFO = {
-    { key = "autoReply", label = "Auto-reply to requests", vars = "", use = "advertiser" },
+    { key = "info", label = "Info message (any whisper, at most every 5 minutes per player)", vars = "{price}", use = "advertiser" },
     { key = "tooLow", label = "Below minimum level", vars = "{minLevel}", use = "advertiser" },
     { key = "waitlist", label = "Put on waitlist", vars = "{position}", use = "advertiser" },
     { key = "spotOpen", label = "Invited from waitlist", vars = "", use = "advertiser" },

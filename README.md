@@ -26,7 +26,7 @@ Several WoW accounts (WoW1, WoW2, ... under one Battle.net login) don't share se
   - A character without a role gets one guessed on login. In a Stop's zone, a warlock of level 20+ becomes the Summoner and anyone else a Helper, at that Stop. In Stormwind City or Ironforge, or at level 60, the character becomes the Advertiser. **Update role** on the panel (or `/sl role`) guesses again and overwrites the role.
 - **Advertiser's character name**: Summoners and Helpers whisper their check-in to this name.
 - Advertiser and Westfall Summoner: set the **Minimum payment**.
-- Advertiser: invite mode (anyone or keywords), keywords, whisper texts.
+- Advertiser: the info message, Ready keywords, whisper texts.
 - Summoner: a whisper per Stop, sent to the Customer on "Summon next" (empty = none). Westfall has a second text for Customers who already paid.
 - The page only shows the settings for this character's role. With no role chosen, only the role selector is shown.
 - Key Bindings > AddOns: bind **Summon next customer** (Summoners), and **Invite next from the waitlist** and **Remove finished / too-low Customers** (Advertiser).
@@ -35,7 +35,7 @@ Several WoW accounts (WoW1, WoW2, ... under one Battle.net login) don't share se
 
 1. Advertiser: `/sl on`, open the panel with `/sl`.
 2. Summoners and Helpers: `/sl on` once. The Shift stays on across relogs, and each character not yet in the raid whispers "`<Stop> <role> reporting for duty`" to the Advertiser 5 seconds after login. The Advertiser's addon invites them, converts to a raid, moves Staff to groups 5-8 and makes Summoners assistant.
-3. Customers who whisper get the auto-reply and an invite (or a Waitlist spot when groups 1-2 are full). Below the Minimum level they're told and removed.
+3. Every whisper to the Advertiser gets the **info message** (all 5 Stops, the price, "whisper ready when you have the gold"), at most once every 5 minutes per player and never to players already in the raid. A whisper with a **Ready keyword** (`invite, inv, ready, rdy, understood, agree, agreed`) after the info message gets an invite, or a Waitlist spot when groups 1-2 are full. Below the Minimum level they're told and put on the Remove list.
 4. The Westfall Summoner presses **Summon next**: advance payers first, then the longest-waiting Customer in groups 1-2, as long as groups 3-4 have room.
 5. On arrival in Westfall, unpaid Customers get a pay reminder and the raid gets one warning naming the Westfall Summoner. Paying the Minimum payment to the Advertiser or the Westfall Summoner moves them to groups 3-4.
 6. The next Summoners summon paid Customers standing at the previous Stop. When everyone has been summoned, press **Log off**: the Summoner's raid warning says this team is logging off and names the next one, then `/camp` runs. While Customers can still be summoned it's greyed out (Shift+click forces it). At Westfall it stays hidden until everyone summoned has paid. Helpers get a plain Log off button. At Thoradin's Wall the Advertiser's addon thanks them and puts them on the **Remove** list. Customers below the Minimum level go on that list too. Forever only lets a real click or key press remove raid members, so the Advertiser presses **Remove** (or its keybind), which runs `/uninvite` for everyone on the list.

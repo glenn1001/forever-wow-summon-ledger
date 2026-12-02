@@ -11,7 +11,6 @@ local known = nil -- name -> true: who was in the group at the previous roster u
 local prevZones = {} -- name -> zone, for arrival detection
 local pendingInvites = {} -- Customer name -> time invited
 local pendingStaff = {} -- Staff name -> time invited
-local replied = {} -- name -> true: got the auto-reply this session
 local levelChecked = {} -- name -> true
 -- name -> "final" | "level": waiting to be removed with the Remove button. Removing someone
 -- (UninviteUnit, /uninvite) needs a real click or key press in Forever, so the addon can't kick
@@ -134,22 +133,28 @@ local function handleCheckin(sender, text)
     return true
 end
 
+-- Any whisper gets the info message (at most every 5 minutes); a "ready" whisper after the info
+-- message gets an invite (#22). See Rules.whisperAction.
 local function handleRequest(sender, text)
-    if inGroup(sender) or pendingInvites[sender] then
-        return
-    end
-    if not Rules.isRequest(text, ns.settings.inviteAnyone, ns.settings.keywords) then
-        return
-    end
     local texts = ns.settings.texts
-    local position = waitlistPosition(sender)
-    if position then
-        Api.whisper(sender, Util.fill(texts.waitlist, { position = position }))
+    local action = Rules.whisperAction({
+        inRaid = inGroup(sender),
+        invitePending = pendingInvites[sender] ~= nil,
+        waitlistPosition = waitlistPosition(sender),
+        informedAt = state().informed[sender],
+        now = time(),
+        isReady = Rules.hasKeyword(text, ns.settings.readyKeywords),
+    })
+    if action == "ignore" then
         return
-    end
-    if not replied[sender] then
-        replied[sender] = true
-        Api.whisper(sender, texts.autoReply)
+    elseif action == "waitlistPosition" then
+        Api.whisper(sender, Util.fill(texts.waitlist, { position = waitlistPosition(sender) }))
+        return
+    elseif action == "info" then
+        state().informed[sender] = time()
+        local price = (ns.settings.minPayment or 0) > 0 and Util.formatMoney(ns.settings.minPayment) or "the price"
+        Api.whisper(sender, Util.fill(texts.info, { price = price }))
+        return
     end
     if waitingFree() > 0 then
         inviteCustomer(sender)
@@ -396,7 +401,7 @@ ns.on("PLAYER_REGEN_ENABLED", scheduleUpdate)
 ns.on("SL_SHIFT_CHANGED", function(on)
     if on then
         known = nil
-        prevZones, pendingInvites, pendingStaff, replied, levelChecked, removing = {}, {}, {}, {}, {}, {}
+        prevZones, pendingInvites, pendingStaff, levelChecked, removing = {}, {}, {}, {}, {}
         landedOutside, recentAction = {}, {}
     end
     scheduleUpdate()
