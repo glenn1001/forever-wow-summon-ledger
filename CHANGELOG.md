@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 - 2026-12-02
+
+- Changed: **every Summoner** (not only Westfall's) moves a Customer from groups 1-2 to groups 3-4 once they've paid the Minimum payment, with the usual whispers (#27).
+- Changed: payment whispers only go to Customers in groups 1-2. Gold from someone already in groups 3-4 (a tip) is only recorded in the ledger. A Summoner paid by someone outside the raid only records it, while the Advertiser still takes advance payments and invites.
+- The Payment settings are shown to every Summoner.
+
 ## 1.4.0 - 2026-12-02
 
 - New: Summoners and Helpers on a Shift auto-reply to whispers from players outside the raid: `Hi! For more information and an invite, please whisper "{advertiser}".` (#10)
