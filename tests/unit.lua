@@ -513,6 +513,32 @@ test("import keeps only known settings with the right type", function()
     eq(#imported.stops, 5)
 end)
 
+test("#22: a 1.1.0 export imports without the removed settings", function()
+    -- What 1.1.0 exported: the old settings, plus an edited text and Ready keywords it didn't know.
+    local old = copy(ns.ACCOUNT_DEFAULTS)
+    old.readyKeywords, old.texts.info = nil, nil
+    old.inviteAnyone = true
+    old.keywords = "summon, bag"
+    old.texts.autoReply = "old auto-reply"
+    old.texts.thanks = "Custom thanks"
+    local imported = assert(Transfer.parse(Transfer.export(old), ns.ACCOUNT_DEFAULTS))
+    eq(imported.inviteAnyone, nil)
+    eq(imported.keywords, nil)
+    eq(imported.texts.autoReply, nil)
+    eq(imported.readyKeywords, ns.ACCOUNT_DEFAULTS.readyKeywords, "new setting gets its default")
+    eq(imported.texts.info, ns.ACCOUNT_DEFAULTS.texts.info)
+    eq(imported.texts.thanks, "Custom thanks", "other settings come along")
+end)
+
+test("#22: export contains the new settings", function()
+    local settings = copy(ns.ACCOUNT_DEFAULTS)
+    settings.readyKeywords = "ready, go"
+    settings.texts.info = "Custom info {price}"
+    local imported = assert(Transfer.parse(Transfer.export(settings), ns.ACCOUNT_DEFAULTS))
+    eq(imported.readyKeywords, "ready, go")
+    eq(imported.texts.info, "Custom info {price}")
+end)
+
 test("import updates an unedited replaced default text", function()
     local settings = copy(ns.ACCOUNT_DEFAULTS)
     local old = ns.REPLACED_DEFAULT_TEXTS.logoffFinal[1]
