@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-02
+
+- New: Summoners and Helpers on a Shift auto-reply to whispers from players outside the raid: `Hi! For more information and an invite, please whisper "{advertiser}".` (#10)
+  - At most once every 10 minutes per player.
+  - Never to the Advertiser, raid members or automatic replies.
+  - Without an Advertiser name it says "whisper the Advertiser".
+  - The text is the account-wide setting "Auto-reply to whispers"; empty it to turn the reply off.
+
 ## 1.3.0 - 2026-12-02
 
 - New: separate **Price** and **Minimum payment** (#23).
