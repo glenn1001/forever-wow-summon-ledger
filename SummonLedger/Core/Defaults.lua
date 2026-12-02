@@ -36,7 +36,10 @@ ns.ARRIVAL_RANGE_YARDS = 30
 ns.ACCOUNT_DEFAULTS = {
     advertiser = "", -- the Advertiser's character name, for check-in whispers
     minLevel = 14,
-    minPayment = 0, -- copper; 0 = not set yet (warned about, nobody is moved)
+    -- #23: two amounts. The Price is what texts show ({price}); the Minimum payment is the least
+    -- one trade (or several to the same Staff member) must reach to move a Customer to groups 3-4.
+    price = 0, -- copper; 0 = not set yet (warned about)
+    minPayment = 30000, -- copper, default 3g; never above the Price (lowered to it)
     -- A whisper with one of these, after the info message was sent, gets an invite (#22).
     readyKeywords = "invite, inv, ready, rdy, understood, agree, agreed",
     autoInviteWaitlist = false,

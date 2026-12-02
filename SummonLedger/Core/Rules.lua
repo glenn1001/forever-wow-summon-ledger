@@ -140,7 +140,24 @@ end
 
 -- Payments to one receiver add up within a Shift. Payments to different Staff don't (ADR 0001).
 -- totals: name -> { copper, paid }. Returns { status = "paid"|"under"|"already"|"unset", total, remaining }.
-function Rules.applyPayment(totals, name, copper, minPayment)
+-- The amount a Customer must have paid to one Staff member to be moved to groups 3-4 (#23):
+-- the Minimum payment, never above the Price; the Price when no Minimum payment is set.
+function Rules.paymentThreshold(settings)
+    local price = settings.price or 0
+    local minimum = settings.minPayment or 0
+    if minimum <= 0 then
+        return price
+    end
+    if price > 0 and minimum > price then
+        return price
+    end
+    return minimum
+end
+
+-- Payments to one receiver add up within a Shift; different Staff don't (ADR 0001).
+-- threshold: the Minimum payment (see paymentThreshold). price: for "trade another {remaining}",
+-- which counts up to the Price so the minimum stays private (#23).
+function Rules.applyPayment(totals, name, copper, minPayment, price)
     local entry = totals[name]
     if not entry then
         entry = { copper = 0, paid = false }
@@ -157,7 +174,8 @@ function Rules.applyPayment(totals, name, copper, minPayment)
         entry.paid = true
         return { status = "paid", total = entry.copper, remaining = 0 }
     end
-    return { status = "under", total = entry.copper, remaining = minPayment - entry.copper }
+    local target = (price and price > minPayment) and price or minPayment
+    return { status = "under", total = entry.copper, remaining = target - entry.copper }
 end
 
 -- What the Advertiser does with a Customer's whisper (#22). c = {

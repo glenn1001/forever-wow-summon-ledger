@@ -78,7 +78,7 @@ end
 
 -- Replaces {key} with vars[key]; unknown keys are left as they are.
 function Util.fill(template, vars)
-    return (tostring(template or ""):gsub("{(%w+)}", function(key)
+    return (tostring(template or ""):gsub("{([%w_]+)}", function(key)
         local value = vars and vars[key]
         if value == nil then
             return "{" .. key .. "}"

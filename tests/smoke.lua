@@ -469,7 +469,7 @@ end
 do
     local ns = loadAddon("Adv")
     ns.char.role = "advertiser"
-    ns.settings.minPayment = 10000
+    ns.settings.price = 10000
 
     whisperFrom("Early", "summon pls")
     check(#W.invites == 0, "nothing happens before the Shift starts")
@@ -630,7 +630,7 @@ do
     local ns = loadAddon("Lock")
     ns.char.role = "summoner"
     ns.char.stop = 1
-    ns.settings.minPayment = 10000
+    ns.settings.price = 10000
     W.inRaid = true
     W.members[1].subgroup = 5
     W.members[1].rank = 1
@@ -798,7 +798,7 @@ end
 do
     local ns = loadAddon("Adv Lord", true)
     ns.char.role = "advertiser"
-    ns.settings.minPayment = 10000
+    ns.settings.price = 10000
     SlashCmdList.SUMMONLEDGER("on")
     check(ns.Api.playerName() == "Adv Lord", "Forever: own name is 'First Last' (got " .. tostring(ns.Api.playerName()) .. ")")
 
@@ -822,7 +822,7 @@ do
     local ns = loadAddon("Lock Smith", true)
     ns.char.role = "summoner"
     ns.char.stop = 1
-    ns.settings.minPayment = 10000
+    ns.settings.price = 10000
     W.inRaid = true
     W.members[1].subgroup = 5
     W.members[1].rank = 1
@@ -997,7 +997,7 @@ do
         local ns = loadAddon("Lock")
         ns.char.role = "summoner"
         ns.char.stop = stop
-        ns.settings.minPayment = 10000
+        ns.settings.price = 10000
         W.inRaid = true
         W.members[1].subgroup, W.members[1].rank, W.members[1].zone = 5, 1, ns.settings.stops[stop].zones:match("^[^,]+")
         for _, c in ipairs(customers) do
@@ -1228,7 +1228,7 @@ do
     local ns = loadAddon("Adv Lord", true)
     ns.char.role = "advertiser"
     ns.settings.advertiser = "Adv Lord"
-    ns.settings.minPayment = 12000
+    ns.settings.price = 12000
     ns.settings.texts.thanks = "Thanks a lot!"
     ns.settings.stops[1].summonText = "Westfall, pay {price}"
     check(ns.Options.visibleKeys()[1] == "transfer", "#7: Export/Import buttons at the top of the settings page")
@@ -1246,19 +1246,19 @@ do
 
     ns.TransferDialog.box:SetText("not a settings text")
     ns.TransferDialog.importButton:GetScript("OnClick")()
-    check(W.popup == nil and ns.settings.minPayment == 0, "#7: invalid text: nothing changes, no confirmation")
+    check(W.popup == nil and ns.settings.price == 0, "#7: invalid text: nothing changes, no confirmation")
     check((W.printed[#W.printed] or ""):find("Can't import settings"), "#7: invalid text: error in chat")
 
     ns.TransferDialog.box:SetText(text)
     ns.TransferDialog.importButton:GetScript("OnClick")()
-    check(W.popup and W.popup.name == "SUMMONLEDGER_IMPORT_SETTINGS" and W.popup.arg == 4, "#7: asks to confirm, with the number of changes (got " .. tostring(W.popup and W.popup.arg) .. ")")
-    check(ns.settings.minPayment == 0, "#7: nothing changes before confirming")
+    check(W.popup and W.popup.name == "SUMMONLEDGER_IMPORT_SETTINGS" and W.popup.arg == 5, "#7: asks to confirm, with the number of changes (got " .. tostring(W.popup and W.popup.arg) .. ")")
+    check(ns.settings.price == 0, "#7: nothing changes before confirming")
     StaticPopupDialogs.SUMMONLEDGER_IMPORT_SETTINGS.OnAccept()
-    check(ns.settings.minPayment == 12000 and ns.settings.advertiser == "Adv Lord" and ns.settings.texts.thanks == "Thanks a lot!", "#7: settings imported")
+    check(ns.settings.price == 12000 and ns.settings.minPayment == 12000 and ns.settings.advertiser == "Adv Lord" and ns.settings.texts.thanks == "Thanks a lot!", "#7: settings imported")
     check(SummonLedgerDB.settings == ns.settings, "#7: saved to this account's SavedVariables")
     check(ns.settings.stops[1] == stopTable and stopTable.summonText == "Westfall, pay {price}", "#7: the settings page's Stop tables are updated in place")
     check(ns.char.role == "summoner" and ns.char.stop == 3, "#7: role and Stop untouched")
-    check((W.printed[#W.printed] or ""):find("4 setting"), "#7: says how many settings changed")
+    check((W.printed[#W.printed] or ""):find("5 setting"), "#7: says how many settings changed")
     check(not _G.SummonLedgerTransfer:IsShown(), "#7: window closes after import")
 
     -- Importing the same text again: nothing to do.
@@ -1282,6 +1282,57 @@ do
     SlashCmdList.SUMMONLEDGER("off")
     SlashCmdList.SUMMONLEDGER("on")
     check(next(ns.shiftState().informed) == nil, "#22: a new Shift starts without info sent")
+end
+
+-- ===================================================================================
+-- Issue #23: Price and Minimum payment
+-- ===================================================================================
+do
+    -- Update from 1.2.0: the stored minPayment was the price.
+    local ns = loadAddon("Adv", false, { settings = { minPayment = 35000 } })
+    check(ns.settings.price == 35000 and ns.settings.minPayment == 30000, "#23: 1.2.0's amount becomes the Price, Minimum payment 3g")
+    ns = loadAddon("Adv", false, { settings = { minPayment = 20000 } })
+    check(ns.settings.price == 20000 and ns.settings.minPayment == 20000, "#23: 3g default lowered to a 2g Price on load")
+    ns = loadAddon("Adv")
+    check(ns.settings.price == 0 and ns.settings.minPayment == 30000, "#23: new install: no Price, Minimum payment 3g")
+
+    -- Counter-offers at the Westfall Summoner: Price 3g 50s, Minimum payment 3g.
+    ns = loadAddon("Lock")
+    ns.char.role, ns.char.stop = "summoner", 1
+    ns.settings.price, ns.settings.minPayment = 35000, 30000
+    ns.settings.texts.underpaid = "Got {amount}, another {remaining} please (min {min_price}, price {price})"
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].rank, W.members[1].zone = 5, 1, "Westfall"
+    table.insert(W.members, { name = "Haggler", subgroup = 1, level = 20, zone = "Westfall", online = true, rank = 0 })
+    table.insert(W.members, { name = "Cheap", subgroup = 1, level = 20, zone = "Westfall", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+    trade("Haggler", 30000)
+    advance(1)
+    check(memberByName("Haggler").subgroup == 3, "#23: counter-offer of the minimum (3g < 3g 50s Price) moves to groups 3-4")
+    check(lastWhisperTo("Haggler") == "Received 3g, thank you! You'll be moved to the paid group and receive all summons shortly.", "#23: normal payment received whisper")
+    trade("Cheap", 20000)
+    check(lastWhisperTo("Cheap") == "Got 2g, another 1g 50s please (min 3g, price 3g 50s)", "#23: remaining up to the Price; {min_price} works (got " .. tostring(lastWhisperTo("Cheap")) .. ")")
+    check(memberByName("Cheap").subgroup == 1, "#23: below the minimum: not moved")
+
+    -- {price} still shows the Price in texts.
+    ns.settings.stops[1].summonTextPaid = "Paid? Price was {price}, minimum {min_price}"
+    local button = _G.SummonLedgerSummonButton
+    button.scripts.PreClick(button) -- Haggler (paid) is first in line
+    check(lastWhisperTo("Haggler") == "Paid? Price was 3g 50s, minimum 3g", "#23: {price} is the Price, {min_price} the minimum (got " .. tostring(lastWhisperTo("Haggler")) .. ")")
+
+    -- Settings page: Price and Minimum payment.
+    local function field(key)
+        return ns.Options.field(key)
+    end
+    check(field("price"):get() == "3g 50s" and field("minPayment"):get() == "3g", "#23: settings show Price and Minimum payment")
+    check(field("minPayment"):set("4g") == false and ns.settings.minPayment == 30000, "#23: Minimum payment above the Price is refused")
+    field("price"):set("2g 50s")
+    check(ns.settings.price == 25000 and ns.settings.minPayment == 25000, "#23: Price below the minimum lowers the minimum")
+    check((W.printed[#W.printed] or ""):find("Minimum payment lowered to 2g 50s"), "#23: ... and says so")
+    field("minPayment"):set("")
+    check(ns.settings.minPayment == 0 and ns.Rules.paymentThreshold(ns.settings) == 25000, "#23: empty Minimum payment = the Price")
 end
 
 for _, line in ipairs(handlerErrors) do
