@@ -110,7 +110,7 @@ function Advertiser.announcePayment()
         ns.print("No Westfall Summoner has checked in yet, so there's nobody to announce.")
         return
     end
-    Api.raidWarning(Util.fill(ns.settings.texts.raidWarning, { summoner = Api.displayName(summoner) }))
+    Api.raidWarning(ns.fill(ns.settings.texts.raidWarning, { summoner = Api.displayName(summoner) }))
     state().announced = true
 end
 
@@ -148,19 +148,18 @@ local function handleRequest(sender, text)
     if action == "ignore" then
         return
     elseif action == "waitlistPosition" then
-        Api.whisper(sender, Util.fill(texts.waitlist, { position = waitlistPosition(sender) }))
+        Api.whisper(sender, ns.fill(texts.waitlist, { position = waitlistPosition(sender) }))
         return
     elseif action == "info" then
         state().informed[sender] = time()
-        local price = (ns.settings.minPayment or 0) > 0 and Util.formatMoney(ns.settings.minPayment) or "the price"
-        Api.whisper(sender, Util.fill(texts.info, { price = price }))
+        Api.whisper(sender, ns.fill(texts.info))
         return
     end
     if waitingFree() > 0 then
         inviteCustomer(sender)
     else
         table.insert(state().waitlist, sender)
-        Api.whisper(sender, Util.fill(texts.waitlist, { position = #state().waitlist }))
+        Api.whisper(sender, ns.fill(texts.waitlist, { position = #state().waitlist }))
     end
     ns.fire("SL_UI_REFRESH")
 end
@@ -209,7 +208,7 @@ local function checkLevel(m)
     levelChecked[m.name] = true
     if m.level < ns.settings.minLevel then
         removing[m.name] = "level"
-        Api.whisper(m.name, Util.fill(ns.settings.texts.tooLow, { minLevel = ns.settings.minLevel }))
+        Api.whisper(m.name, ns.fill(ns.settings.texts.tooLow, { minLevel = ns.settings.minLevel }))
         ns.print(("|cffff8000%s is level %d: told them. Press Remove to remove them.|r"):format(Api.displayName(m.name), m.level))
     end
 end
@@ -227,8 +226,7 @@ local function remindUnpaidInFirstStop(roster)
             and not Advertiser.isStaff(m.name) and not isPaid(m.name) and not removing[m.name]
             and levelChecked[m.name] and not state().reminded[m.name] then
             state().reminded[m.name] = true
-            Api.whisper(m.name, Util.fill(ns.settings.texts.payReminder, {
-                price = Util.formatMoney(ns.settings.minPayment),
+            Api.whisper(m.name, ns.fill(ns.settings.texts.payReminder, {
                 summoner = Api.displayName(summoner),
             }))
             if not state().announced then

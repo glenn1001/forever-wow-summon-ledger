@@ -50,8 +50,11 @@ A summon counts as delivered once the Customer has stood in the Stop's zone with
 **Batch**
 The Customers in the Paid groups, at most ten, who are summoned through all Stops together. The next Batch only starts once the previous one has arrived at the Final Stop.
 
+**Price**
+What the Package costs, as told to Customers in every message.
+
 **Minimum payment**
-The least one Customer must trade to one Staff member for the Package to count as paid. Trades to different Staff members don't add up.
+The least one Customer must trade to one Staff member for the Package to count as paid. It can be lower than the Price, so a counter-offer that reaches it is accepted. It's never higher than the Price, and Customers aren't told about it. Trades to different Staff members don't add up.
 
 **Minimum level**
 The lowest level a Customer can be to buy the Package, because the chain can't be started below it (14).

@@ -120,17 +120,17 @@ ns.on("SL_TRADE_DONE", function(partner, copper)
     if not takesPayment() or isStaffMember(partner) then
         return
     end
-    local result = Rules.applyPayment(ns.shiftState().totals, partner, copper, ns.settings.minPayment)
+    local result = Rules.applyPayment(ns.shiftState().totals, partner, copper, Rules.paymentThreshold(ns.settings), ns.settings.price)
     local texts = ns.settings.texts
     if result.status == "unset" then
-        ns.print("|cffff8000Minimum payment isn't set, so nobody is moved. Set it in /sl config.|r")
+        ns.print("|cffff8000Price and Minimum payment aren't set, so nobody is moved. Set them in /sl config.|r")
     elseif result.status == "under" then
-        Api.whisper(partner, Util.fill(texts.underpaid, {
+        Api.whisper(partner, ns.fill(texts.underpaid, {
             amount = Util.formatMoney(copper),
             remaining = Util.formatMoney(result.remaining),
         }))
     elseif result.status == "paid" then
-        Api.whisper(partner, Util.fill(texts.paid, { amount = Util.formatMoney(copper) }))
+        Api.whisper(partner, ns.fill(texts.paid, { amount = Util.formatMoney(copper) }))
         if ns.role() == "advertiser" then
             ns.shiftState().paid[partner] = true
             ns.fire("SL_CUSTOMER_PAID", partner)

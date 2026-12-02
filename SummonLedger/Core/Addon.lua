@@ -35,6 +35,23 @@ frame:SetScript("OnEvent", function(_, event, ...)
     ns.fire(event, ...)
 end)
 
+-- Fill a text's placeholders. {price} and {min_price} work in every text (#23).
+function ns.fill(template, vars)
+    local all = {}
+    for k, v in pairs(vars or {}) do
+        all[k] = v
+    end
+    local settings = ns.settings or {}
+    if all.price == nil then
+        all.price = (settings.price or 0) > 0 and Util.formatMoney(settings.price) or "the price"
+    end
+    if all.min_price == nil then
+        local threshold = ns.Rules.paymentThreshold(settings)
+        all.min_price = threshold > 0 and Util.formatMoney(threshold) or "the price"
+    end
+    return Util.fill(template, all)
+end
+
 function ns.print(message)
     print("|cff66ccffSummonLedger|r: " .. tostring(message))
 end
@@ -70,7 +87,8 @@ ns.on("ADDON_LOADED", function(name)
     SummonLedgerDB = SummonLedgerDB or {}
     SummonLedgerCharDB = SummonLedgerCharDB or {}
     local db = SummonLedgerDB
-    db.settings = Util.mergeDefaults(db.settings or {}, ns.ACCOUNT_DEFAULTS)
+    db.settings = Util.mergeDefaults(ns.Transfer.migrate(db.settings or {}), ns.ACCOUNT_DEFAULTS)
+    ns.Transfer.clampMinimum(db.settings)
     for _, key in ipairs(ns.REMOVED_SETTINGS) do
         db.settings[key] = nil
     end
