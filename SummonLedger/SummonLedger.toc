@@ -9,6 +9,7 @@
 Core\Util.lua
 Core\Defaults.lua
 Core\Rules.lua
+Core\Transfer.lua
 Core\Api.lua
 Core\Addon.lua
 Features\Trade.lua
@@ -19,4 +20,5 @@ Features\Role.lua
 UI\Panel.lua
 UI\Options.lua
 UI\Export.lua
+UI\TransferDialog.lua
 Main.lua
