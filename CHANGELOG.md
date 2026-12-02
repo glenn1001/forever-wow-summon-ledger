@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 - 2026-12-02
+
+- New: separate **Price** and **Minimum payment** (#23).
+  - The **Price** is what every text shows as `{price}`. Your existing amount is moved there on update, and when importing an older export.
+  - The **Minimum payment** (default 3g, never above the Price) is the least that moves a Customer to groups 3-4, so counter-offers that reach it are accepted with the normal "payment received" whisper.
+  - "Trade another {remaining}" counts up to the Price, so the minimum stays private.
+  - The settings refuse a minimum above the Price, and setting the Price below the minimum lowers the minimum.
+- New placeholder `{min_price}`, usable in every text.
+
 ## 1.2.0 - 2026-12-02
 
 - Changed: the Advertiser answers **every** whisper during a Shift with an **info message**: all 5 Stops, the price, and "whisper ready when you have the gold" (#22). It goes to each player at most once every 5 minutes, and never to players already in the raid.
