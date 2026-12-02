@@ -96,14 +96,33 @@ end)
 
 -- Requests and check-in -------------------------------------------------------------------
 
-test("isRequest with keywords", function()
-    local kw = "summon, inv, sleeping bag"
-    eq(Rules.isRequest("Hi, can I get a SUMMON?", false, kw), true)
-    eq(Rules.isRequest("inv pls", false, kw), true)
-    eq(Rules.isRequest("is this the sleeping bag thing", false, kw), true)
-    eq(Rules.isRequest("invisible", false, kw), false, "whole words only")
-    eq(Rules.isRequest("hello", false, kw), false)
-    eq(Rules.isRequest("hello", true, kw), true, "invite anyone")
+test("hasKeyword: whole words, any case", function()
+    local kw = ns.ACCOUNT_DEFAULTS.readyKeywords
+    eq(Rules.hasKeyword("READY!", kw), true)
+    eq(Rules.hasKeyword("ok rdy now", kw), true)
+    eq(Rules.hasKeyword("inv pls", kw), true)
+    eq(Rules.hasKeyword("I agree", kw), true)
+    eq(Rules.hasKeyword("understood, thanks", kw), true)
+    eq(Rules.hasKeyword("invisible", kw), false, "whole words only")
+    eq(Rules.hasKeyword("already done", kw), false, "'ready' inside 'already' doesn't count")
+    eq(Rules.hasKeyword("can I get a summon?", kw), false)
+end)
+
+test("whisperAction (#22): info first, invite only after it and a ready keyword", function()
+    local function action(c)
+        c.now = c.now or 10000
+        return Rules.whisperAction(c)
+    end
+    eq(action({ isReady = false }), "info", "first whisper: info")
+    eq(action({ isReady = true }), "info", "'ready' without info first: info, no invite")
+    eq(action({ informedAt = 9900, isReady = false }), "ignore", "info sent 100 s ago: not again")
+    eq(action({ informedAt = 10000 - 300, isReady = false }), "info", "5 minutes later: info again")
+    eq(action({ informedAt = 9990, isReady = true }), "invite", "ready after the info: invite")
+    eq(action({ informedAt = 10000 - 7200, isReady = true }), "invite", "hours later: still invites")
+    eq(action({ inRaid = true, isReady = true, informedAt = 9990 }), "ignore", "already in the raid")
+    eq(action({ inRaid = true, isReady = false }), "ignore", "in the raid: no info either")
+    eq(action({ invitePending = true, isReady = true, informedAt = 9990 }), "ignore", "invite already sent")
+    eq(action({ waitlistPosition = 2, informedAt = 9990, isReady = true }), "waitlistPosition")
 end)
 
 test("parseCheckin", function()
@@ -450,7 +469,7 @@ test("export and import give back the same settings", function()
     local settings = copy(ns.ACCOUNT_DEFAULTS)
     settings.advertiser = "Adv Lord"
     settings.minPayment = 15000
-    settings.inviteAnyone = true
+    settings.autoInviteWaitlist = true
     settings.texts.paid = "Got {amount} | thanks!"
     settings.stops[3].summonText = ""
     settings.stops[5].zones = "Arathi Highlands, Hillsbrad Foothills, Thoradin's Wall"
@@ -461,7 +480,7 @@ test("export and import give back the same settings", function()
     eq(Transfer.countChanges(settings, imported), 0)
     eq(imported.texts.paid, "Got {amount} | thanks!")
     eq(imported.stops[5].zones, "Arathi Highlands, Hillsbrad Foothills, Thoradin's Wall")
-    eq(imported.inviteAnyone, true)
+    eq(imported.autoInviteWaitlist, true)
     eq(Transfer.countChanges(ns.ACCOUNT_DEFAULTS, imported), 6)
     local spaced = text:sub(1, 20) .. " \n " .. text:sub(21)
     eq(Transfer.countChanges(settings, assert(Transfer.parse(spaced, ns.ACCOUNT_DEFAULTS))), 0, "whitespace from copy/paste is ignored")
@@ -485,13 +504,39 @@ test("import rejects anything that isn't a valid settings text", function()
 end)
 
 test("import keeps only known settings with the right type", function()
-    local text = "SL1:" .. Transfer.base64Encode("ts8:minLeveln20;s7:unknowns3:bads8:keywordsn5;e")
+    local text = "SL1:" .. Transfer.base64Encode("ts8:minLeveln20;s7:unknowns3:bads13:readyKeywordsn5;e")
     local imported = assert(Transfer.parse(text, ns.ACCOUNT_DEFAULTS))
     eq(imported.minLevel, 20)
     eq(imported.unknown, nil, "unknown key dropped")
-    eq(imported.keywords, ns.ACCOUNT_DEFAULTS.keywords, "wrong type -> default")
+    eq(imported.readyKeywords, ns.ACCOUNT_DEFAULTS.readyKeywords, "wrong type -> default")
     eq(imported.texts.thanks, ns.ACCOUNT_DEFAULTS.texts.thanks, "missing -> default")
     eq(#imported.stops, 5)
+end)
+
+test("#22: a 1.1.0 export imports without the removed settings", function()
+    -- What 1.1.0 exported: the old settings, plus an edited text and Ready keywords it didn't know.
+    local old = copy(ns.ACCOUNT_DEFAULTS)
+    old.readyKeywords, old.texts.info = nil, nil
+    old.inviteAnyone = true
+    old.keywords = "summon, bag"
+    old.texts.autoReply = "old auto-reply"
+    old.texts.thanks = "Custom thanks"
+    local imported = assert(Transfer.parse(Transfer.export(old), ns.ACCOUNT_DEFAULTS))
+    eq(imported.inviteAnyone, nil)
+    eq(imported.keywords, nil)
+    eq(imported.texts.autoReply, nil)
+    eq(imported.readyKeywords, ns.ACCOUNT_DEFAULTS.readyKeywords, "new setting gets its default")
+    eq(imported.texts.info, ns.ACCOUNT_DEFAULTS.texts.info)
+    eq(imported.texts.thanks, "Custom thanks", "other settings come along")
+end)
+
+test("#22: export contains the new settings", function()
+    local settings = copy(ns.ACCOUNT_DEFAULTS)
+    settings.readyKeywords = "ready, go"
+    settings.texts.info = "Custom info {price}"
+    local imported = assert(Transfer.parse(Transfer.export(settings), ns.ACCOUNT_DEFAULTS))
+    eq(imported.readyKeywords, "ready, go")
+    eq(imported.texts.info, "Custom info {price}")
 end)
 
 test("import updates an unedited replaced default text", function()

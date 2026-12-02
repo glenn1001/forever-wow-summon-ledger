@@ -102,7 +102,14 @@ local function setupGlobals()
     _G.SlashCmdList = {}
     _G.YES, _G.NO = "Yes", "No"
     _G.tinsert = table.insert
-    _G.date, _G.time = os.date, os.time
+    _G.date = os.date
+    -- time() follows the test clock, so the 5-minute info limit (#22) can be tested.
+    _G.time = function(t)
+        if t then
+            return os.time(t)
+        end
+        return 1700000000 + math.floor(W.now)
+    end
     _G.wipe = function(t)
         for k in pairs(t) do
             t[k] = nil
@@ -399,6 +406,23 @@ local function whisperFrom(short, text)
     advance(0.5)
 end
 
+-- A Customer asks (gets the info message), then says "ready" (gets an invite) (#22).
+local function request(short)
+    whisperFrom(short, "hi, can I get a summon?")
+    whisperFrom(short, "ready")
+end
+
+-- All whisper text sent to a player since whisper number `from` (a long text goes out in pieces).
+local function whispersTo(short, from)
+    local parts = {}
+    for i = (from or 0) + 1, #W.whispers do
+        if W.whispers[i].to == full(short) then
+            parts[#parts + 1] = W.whispers[i].text
+        end
+    end
+    return table.concat(parts, " ")
+end
+
 local function lastWhisperTo(short)
     for i = #W.whispers, 1, -1 do
         if W.whispers[i].to == full(short) then
@@ -454,11 +478,26 @@ do
     check(ns.shiftOn(), "shift on")
 
     whisperFrom("Rando", "hello there")
-    check(#W.invites == 0, "no keyword, no invite")
+    check(#W.invites == 0, "#22: first whisper: no invite")
+    local info = whispersTo("Rando")
+    check(info:find("all 5 stops") and info:find("You pay 1g to the warlock") and info:find("whisper me \"ready\""), "#22: any whisper gets the info message with the price (got " .. info .. ")")
+    local sent = #W.whispers
+    whisperFrom("Rando", "hmm ok")
+    check(#W.whispers == sent, "#22: no info again within 5 minutes")
+    advance(301)
+    whisperFrom("Rando", "hello again")
+    check(whispersTo("Rando", sent):find("all 5 stops"), "#22: info again after 5 minutes")
+    whisperFrom("Rando", "rdy")
+    check(contains(W.invites, "Rando-" .. REALM), "#22: 'rdy' after the info: invited")
+    fire("CHAT_MSG_SYSTEM", "Rando-" .. REALM .. " declines your group invitation.")
+    W.invites = {}
 
-    whisperFrom("Cust1", "can I get a summon?")
-    check(lastWhisperTo("Cust1") == ns.settings.texts.autoReply, "auto-reply sent")
-    check(contains(W.invites, "Cust1-" .. REALM), "Cust1 invited")
+    sent = #W.whispers
+    whisperFrom("Cust1", "ready")
+    check(not contains(W.invites, "Cust1-" .. REALM), "#22: 'ready' without info first: no invite")
+    check(whispersTo("Cust1", sent):find("all 5 stops"), "#22: ... gets the info message instead")
+    whisperFrom("Cust1", "Ready!")
+    check(contains(W.invites, "Cust1-" .. REALM), "Cust1 invited after info + ready")
 
     join("Cust1")
     advance(1)
@@ -467,7 +506,7 @@ do
     check(memberByName("Adv").subgroup >= 5, "Advertiser moved to staff groups")
     check(memberByName("Cust1").subgroup == 1, "Cust1 stays in group 1")
 
-    whisperFrom("Lowbie", "summon")
+    request("Lowbie")
     join("Lowbie", 10)
     advance(3)
     check(lastWhisperTo("Lowbie") and lastWhisperTo("Lowbie"):find("level 14"), "too-low whisper")
@@ -486,7 +525,7 @@ do
     check(ns.Advertiser.firstStopSummoner() == "Lock-" .. REALM, "Westfall Summoner remembered")
 
     for i = 2, 10 do
-        whisperFrom("Cust" .. i, "inv for summon")
+        request("Cust" .. i)
         join("Cust" .. i)
     end
     advance(2)
@@ -498,7 +537,7 @@ do
     end
     check(waiting == 10, "groups 1-2 full with 10 Customers (got " .. waiting .. ")")
 
-    whisperFrom("Cust11", "summon")
+    request("Cust11")
     check(not contains(W.invites, "Cust11-" .. REALM), "11th not invited")
     check(lastWhisperTo("Cust11") and lastWhisperTo("Cust11"):find("#1"), "11th told waitlist position")
     check(ns.shiftState().waitlist[1] == "Cust11-" .. REALM, "11th on waitlist")
@@ -529,7 +568,7 @@ do
 
     -- Joining while already in Westfall counts as arrived: pay reminder straight away.
     leave("Cust10")
-    whisperFrom("Westy", "summon")
+    request("Westy")
     join("Westy", 20, "Westfall")
     advance(3)
     check(lastWhisperTo("Westy") and lastWhisperTo("Westy"):find("trade 1g to Lock"), "pay reminder for a Customer already in Westfall")
@@ -557,14 +596,14 @@ do
 
     -- Disconnect & rejoin of a paid Customer goes straight back to the Paid groups.
     leave("Cust2")
-    whisperFrom("Cust2", "summon pls")
+    request("Cust2")
     join("Cust2")
     advance(2)
     check(memberByName("Cust2").subgroup >= 3 and memberByName("Cust2").subgroup <= 4, "paid rejoiner back in groups 3-4")
 
     -- Paying in advance from the Waitlist: invited straight away and placed in the Paid groups.
-    whisperFrom("Cust13", "summon")
-    whisperFrom("Cust14", "summon")
+    request("Cust13")
+    request("Cust14")
     check(ns.shiftState().waitlist[1] == "Cust14-" .. REALM, "Cust14 waits (Cust13 took the last spot)")
     trade("Cust14", 10000)
     check(contains(W.invites, "Cust14-" .. REALM), "advance payer invited from the waitlist")
@@ -718,7 +757,7 @@ do
     ns.char.role = "none"
     check(shown("role") and shown("noRole") and shown("transfer") and not shown("minLevel") and not shown("advertiserName") and #ns.Options.visibleKeys() == 4, "no role: only the role selector (and Export/Import)")
     ns.char.role = "advertiser"
-    check(shown("minLevel") and shown("minPayment") and shown("text:autoReply") and shown("zones:1"), "advertiser settings")
+    check(shown("minLevel") and shown("minPayment") and shown("text:info") and shown("zones:1"), "advertiser settings")
     check(not shown("advertiserName") and not shown("summonText:1") and not shown("stop"), "advertiser: no Summoner settings")
     local function position(key)
         for i, k in ipairs(ns.Options.visibleKeys()) do
@@ -731,7 +770,7 @@ do
     ns.char.role = "summoner"
     ns.char.stop = 4
     check(shown("advertiserName") and shown("summonText:3") and shown("zones:1") and shown("text:checkin"), "summoner settings")
-    check(not shown("minLevel") and not shown("minPayment") and not shown("text:autoReply"), "summoner (not Westfall): no minimum level or payment")
+    check(not shown("minLevel") and not shown("minPayment") and not shown("text:info"), "summoner (not Westfall): no minimum level or payment")
     ns.char.stop = 1
     check(shown("minPayment") and shown("text:paid"), "Westfall Summoner sets the minimum payment")
     ns.char.role = "helper"
@@ -763,7 +802,7 @@ do
     SlashCmdList.SUMMONLEDGER("on")
     check(ns.Api.playerName() == "Adv Lord", "Forever: own name is 'First Last' (got " .. tostring(ns.Api.playerName()) .. ")")
 
-    whisperFrom("Ilsirdur Bank", "summon please")
+    request("Ilsirdur Bank")
     check(contains(W.invites, "Ilsirdur Bank"), "Forever: Customer invited by roster-style name")
     join("Ilsirdur Bank")
     advance(2)
@@ -1228,6 +1267,21 @@ do
     ns.TransferDialog.box:SetText(text)
     ns.TransferDialog.importButton:GetScript("OnClick")()
     check(W.popup == nil and (W.printed[#W.printed] or ""):find("nothing to import"), "#7: same settings: nothing to import")
+end
+
+-- #22: removed settings are deleted on load, the new ones get their defaults.
+do
+    local ns = loadAddon("Adv", false, { settings = { inviteAnyone = true, keywords = "summon, bag", texts = { autoReply = "old" } } })
+    check(ns.settings.inviteAnyone == nil and ns.settings.keywords == nil and ns.settings.texts.autoReply == nil, "#22: old settings removed")
+    check(ns.settings.readyKeywords == "invite, inv, ready, rdy, understood, agree, agreed" and ns.settings.texts.info:find("all 5 stops"), "#22: new settings with defaults")
+    -- The 'informed' list belongs to the Shift: a new Shift starts empty.
+    ns.char.role = "advertiser"
+    SlashCmdList.SUMMONLEDGER("on")
+    whisperFrom("Ann", "hi")
+    check(ns.shiftState().informed[full("Ann")] ~= nil, "#22: info remembered for the Shift")
+    SlashCmdList.SUMMONLEDGER("off")
+    SlashCmdList.SUMMONLEDGER("on")
+    check(next(ns.shiftState().informed) == nil, "#22: a new Shift starts without info sent")
 end
 
 for _, line in ipairs(handlerErrors) do

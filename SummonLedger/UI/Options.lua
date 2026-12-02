@@ -286,15 +286,13 @@ local function build()
         end
         s.minLevel = math.floor(n)
     end)
-    checkbox("inviteAnyone", "Invite anyone who whispers me (otherwise only whispers with a keyword)", "advertiser", function()
-        return s.inviteAnyone
+    textField("readyKeywords", "Ready keywords: invite after the info message was sent (comma separated, whole words, any case)", 500, "advertiser", function()
+        return s.readyKeywords
     end, function(v)
-        s.inviteAnyone = v
-    end)
-    textField("keywords", "Keywords (comma separated, whole words, not case sensitive)", 500, "advertiser", function()
-        return s.keywords
-    end, function(v)
-        s.keywords = v
+        if #ns.Util.splitList(v) == 0 then
+            return false -- without keywords nobody could be invited
+        end
+        s.readyKeywords = v
     end)
     checkbox("autoInviteWaitlist", "Invite from the waitlist automatically when a spot opens (otherwise use \"Invite next\")", "advertiser", function()
         return s.autoInviteWaitlist

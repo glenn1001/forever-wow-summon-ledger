@@ -57,6 +57,7 @@ local function freshShiftState()
         paid = {}, -- name -> true: Customers seen in/moved to the Paid groups (Advertiser)
         staff = {}, -- name -> { stop, role }: Staff who checked in (Advertiser)
         waitlist = {}, -- ordered names
+        informed = {}, -- name -> time() the info message was last sent (Advertiser, #22)
         reminded = {}, -- name -> true: got the Westfall pay reminder
         announced = false, -- raid warning sent for the current Batch
     }
@@ -70,6 +71,12 @@ ns.on("ADDON_LOADED", function(name)
     SummonLedgerCharDB = SummonLedgerCharDB or {}
     local db = SummonLedgerDB
     db.settings = Util.mergeDefaults(db.settings or {}, ns.ACCOUNT_DEFAULTS)
+    for _, key in ipairs(ns.REMOVED_SETTINGS) do
+        db.settings[key] = nil
+    end
+    for _, key in ipairs(ns.REMOVED_TEXTS) do
+        db.settings.texts[key] = nil
+    end
     for key, oldTexts in pairs(ns.REPLACED_DEFAULT_TEXTS) do
         for _, old in ipairs(oldTexts) do
             if db.settings.texts[key] == old then
