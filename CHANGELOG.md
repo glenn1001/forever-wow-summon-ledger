@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 - 2026-12-02
+
+- Changed: the Advertiser answers **every** whisper during a Shift with an **info message**: all 5 Stops, the price, and "whisper ready when you have the gold" (#22). It goes to each player at most once every 5 minutes, and never to players already in the raid.
+  - A whisper with a **Ready keyword** (`invite, inv, ready, rdy, understood, agree, agreed`) after the info message gets an invite, or a Waitlist spot when groups 1-2 are full.
+  - "ready" without the info message first gets the info message, not an invite.
+- Removed settings: "Invite anyone", "Keywords" and "Auto-reply to requests". They're deleted from saved settings on load and replaced by "Ready keywords" and "Info message".
+- Export/import: a text exported by 1.1.0 imports fine. The removed settings in it are ignored.
+
 ## 1.1.0 - 2026-11-29
 
 - New: **Export settings** and **Import settings** copy every account-wide setting to another WoW account (#7). Use the buttons at the top of `/sl config`, or `/sl export-settings` and `/sl import-settings`. The settings travel as one line of text that you copy and paste. Import checks the text and asks for confirmation before replacing your settings. Role, Stop, ledger and Shift aren't included, and a pasted text is never run as code.

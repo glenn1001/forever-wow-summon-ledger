@@ -58,11 +58,8 @@ function Rules.countInGroups(roster, groups, filter)
     return n
 end
 
--- Is this whisper a request for the service?
-function Rules.isRequest(text, inviteAnyone, keywords)
-    if inviteAnyone then
-        return true
-    end
+-- Does this whisper contain one of the keywords (comma separated, whole words, any case)?
+function Rules.hasKeyword(text, keywords)
     local lower = tostring(text or ""):lower()
     for _, keyword in ipairs(Util.splitList(keywords)) do
         local escaped = keyword:gsub("([%^%$%(%)%.%[%]%*%+%-%?%%])", "%%%1")
@@ -161,6 +158,26 @@ function Rules.applyPayment(totals, name, copper, minPayment)
         return { status = "paid", total = entry.copper, remaining = 0 }
     end
     return { status = "under", total = entry.copper, remaining = minPayment - entry.copper }
+end
+
+-- What the Advertiser does with a Customer's whisper (#22). c = {
+--   inRaid, invitePending, waitlistPosition (or nil), informedAt (time() or nil), now (time()),
+--   isReady (whisper has a ready keyword) }
+-- Returns "ignore" | "waitlistPosition" | "info" | "invite" (invite or put on the Waitlist).
+function Rules.whisperAction(c)
+    if c.inRaid or c.invitePending then
+        return "ignore"
+    end
+    if c.waitlistPosition then
+        return "waitlistPosition"
+    end
+    if c.informedAt and c.isReady then
+        return "invite" -- the info message was sent this Shift: a "ready" invites, however long ago
+    end
+    if not c.informedAt or c.now - c.informedAt >= ns.INFO_REPEAT_SECONDS then
+        return "info"
+    end
+    return "ignore"
 end
 
 -- Customers still needed in the Waiting groups. In a party (no raid yet) every member counts as waiting.
