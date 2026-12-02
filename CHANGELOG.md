@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-11-29
+
+- New: **Export settings** and **Import settings** copy every account-wide setting to another WoW account (#7). Use the buttons at the top of `/sl config`, or `/sl export-settings` and `/sl import-settings`. The settings travel as one line of text that you copy and paste. Import checks the text and asks for confirmation before replacing your settings. Role, Stop, ledger and Shift aren't included, and a pasted text is never run as code.
+- Changed: the settings page shows the **Payment** section above **Customers**.
+
 ## 1.0.0 - 2026-11-28
 
 First stable release, after in-game testing of every feature.
