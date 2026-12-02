@@ -177,6 +177,29 @@ function Transfer.export(settings)
     return Transfer.PREFIX .. base64Encode(table.concat(out))
 end
 
+-- Upgrades raw saved or imported settings from older versions, in place (before defaults apply).
+-- Up to 1.2.0 one setting, minPayment, was both the price in texts and the threshold. It becomes
+-- the Price; the new Minimum payment then gets its default (#23).
+function Transfer.migrate(raw)
+    if type(raw) ~= "table" then
+        return raw
+    end
+    if raw.price == nil and raw.minPayment ~= nil then
+        raw.price = raw.minPayment
+        raw.minPayment = nil
+    end
+    return raw
+end
+
+-- Keeps the Minimum payment at or below the Price (#23). Returns true when it was lowered.
+function Transfer.clampMinimum(settings)
+    if (settings.price or 0) > 0 and (settings.minPayment or 0) > settings.price then
+        settings.minPayment = settings.price
+        return true
+    end
+    return false
+end
+
 -- Returns new settings (a fresh table, complete and sanitized) or nil, error message.
 function Transfer.parse(text, defaults, replacedTexts)
     text = tostring(text or ""):gsub("%s", "")
@@ -191,7 +214,8 @@ function Transfer.parse(text, defaults, replacedTexts)
     if type(value) ~= "table" or after ~= #data + 1 then
         return nil, "the text is damaged (copy it again, all of it)"
     end
-    local settings = sanitize(value, defaults)
+    local settings = sanitize(Transfer.migrate(value), defaults)
+    Transfer.clampMinimum(settings)
     for key, oldTexts in pairs(replacedTexts or {}) do
         for _, old in ipairs(oldTexts) do
             if settings.texts and settings.texts[key] == old then

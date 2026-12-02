@@ -124,9 +124,7 @@ function Summoner.whisperSummonText(target)
         return
     end
     whispered[target.name] = now
-    local price = (ns.settings.minPayment or 0) > 0 and Util.formatMoney(ns.settings.minPayment) or "the price"
-    Api.whisper(target.name, Util.fill(text, {
-        price = price,
+    Api.whisper(target.name, ns.fill(text, {
         summoner = Api.displayName(Api.playerName()),
         stop = stop.name,
     }))
@@ -233,7 +231,7 @@ local function sendLogoffWarning()
     local stops = ns.settings.stops
     local nextStop = stops[Rules.nextStopIndex(index, stops)]
     local text = index == #stops and ns.settings.texts.logoffFinal or ns.settings.texts.logoff
-    Api.raidWarning(Util.fill(text, { stop = stop and stop.name or "?", ["next"] = nextStop and nextStop.name or "?" }))
+    Api.raidWarning(ns.fill(text, { stop = stop and stop.name or "?", ["next"] = nextStop and nextStop.name or "?" }))
 end
 
 logoff:SetScript("PreClick", function(self)
@@ -310,7 +308,7 @@ function Summoner.reportForDuty()
         return
     end
     local stop = ns.myStop()
-    local text = Util.fill(ns.settings.texts.checkin, { stop = stop and stop.name or "?", role = role })
+    local text = ns.fill(ns.settings.texts.checkin, { stop = stop and stop.name or "?", role = role })
     if Api.whisper(advertiser, text) then
         ns.print("Reported for duty to " .. advertiser .. ".")
     end

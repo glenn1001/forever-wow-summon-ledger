@@ -110,7 +110,18 @@ local function note(key, text, visibility)
 end
 
 -- Single-line text field. get() returns the shown text; set(text) stores it (return false to reject).
+local fields = {} -- key -> { get, set }: text fields, for tests (Options.field)
+
+function Options.field(key)
+    return fields[key]
+end
+
 local function textField(key, label, width, visibility, get, set)
+    fields[key] = { get = function()
+        return get()
+    end, set = function(_, v)
+        return set(v)
+    end }
     local f = row(key, 44, visibility)
     local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     fs:SetPoint("TOPLEFT", 16, 0)
@@ -261,19 +272,38 @@ local function build()
     textsFor("staff")
 
     header("h:payment", "Payment", "payment")
-    textField("minPayment", "Minimum payment (e.g. 1g 50s)", 120, "payment", function()
-        return s.minPayment > 0 and Util.formatMoney(s.minPayment) or ""
+    textField("price", "Price (e.g. 3g 50s): what texts show as {price}", 120, "payment", function()
+        return (s.price or 0) > 0 and Util.formatMoney(s.price) or ""
     end, function(v)
-        if Util.trim(v) == "" then
-            s.minPayment = 0
-            return
+        local copper = 0
+        if Util.trim(v) ~= "" then
+            copper = Util.parseMoney(v)
+            if not copper then
+                return false
+            end
         end
-        local copper = Util.parseMoney(v)
-        if not copper then
+        s.price = copper
+        if ns.Transfer.clampMinimum(s) then
+            ns.print("Minimum payment lowered to " .. Util.formatMoney(s.minPayment) .. ", the new Price.")
+        end
+    end)
+    textField("minPayment", "Minimum payment (e.g. 3g): the least that moves a Customer to groups 3-4, at most the Price", 120, "payment", function()
+        return (s.minPayment or 0) > 0 and Util.formatMoney(s.minPayment) or ""
+    end, function(v)
+        local copper = 0
+        if Util.trim(v) ~= "" then
+            copper = Util.parseMoney(v)
+            if not copper then
+                return false
+            end
+        end
+        if (s.price or 0) > 0 and copper > s.price then
+            ns.print("The Minimum payment can't be higher than the Price (" .. Util.formatMoney(s.price) .. ").")
             return false
         end
         s.minPayment = copper
     end)
+    note("paymentNote", "Empty Minimum payment = the Price. {price} and {min_price} work in every text; Customers only see {min_price} where you put it.", "payment")
     textsFor("payment")
 
     header("h:customers", "Customers", "advertiser")
@@ -311,7 +341,7 @@ local function build()
     textsFor("advertiser")
 
     header("h:summon", "Summon whispers", "summoner")
-    note("summonNote", "Whispered to the Customer when you press \"Summon next\". Leave a Stop empty to send nothing. Placeholders: {price} {summoner} {stop}.", "summoner")
+    note("summonNote", "Whispered to the Customer when you press \"Summon next\". Leave a Stop empty to send nothing. Placeholders: {price} {min_price} {summoner} {stop}.", "summoner")
     for i, stop in ipairs(s.stops) do
         textField("summonText:" .. i, ("%s"):format(stop.name), 560, "summoner", function()
             return stop.summonText or ""

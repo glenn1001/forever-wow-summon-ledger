@@ -567,6 +567,57 @@ test("replace keeps the same table", function()
     eq(target.t.x, 1, "deep copy")
 end)
 
+-- Price and Minimum payment (#23) ------------------------------------------------------
+
+test("fill: placeholders may contain an underscore", function()
+    eq(Util.fill("min {min_price}, price {price}", { min_price = "2g", price = "3g" }), "min 2g, price 3g")
+end)
+
+test("paymentThreshold: Minimum payment, never above the Price", function()
+    eq(ns.ACCOUNT_DEFAULTS.minPayment, 30000, "default 3g")
+    eq(Rules.paymentThreshold({ price = 35000, minPayment = 30000 }), 30000)
+    eq(Rules.paymentThreshold({ price = 20000, minPayment = 30000 }), 20000, "above the Price: the Price")
+    eq(Rules.paymentThreshold({ price = 35000, minPayment = 0 }), 35000, "empty: the Price")
+    eq(Rules.paymentThreshold({ price = 0, minPayment = 30000 }), 30000, "Price not set: the minimum")
+    eq(Rules.paymentThreshold({ price = 0, minPayment = 0 }), 0)
+end)
+
+test("applyPayment: a counter-offer reaching the minimum is paid; remaining counts up to the Price", function()
+    local totals = {}
+    local r = Rules.applyPayment(totals, "A", 20000, 30000, 35000)
+    eq(r.status, "under")
+    eq(r.remaining, 15000, "up to the Price, not the minimum")
+    eq(Rules.applyPayment(totals, "A", 10000, 30000, 35000).status, "paid", "2g + 1g = the minimum")
+    eq(Rules.applyPayment({}, "B", 30000, 30000, 35000).status, "paid", "counter-offer of exactly the minimum")
+    eq(Rules.applyPayment({}, "C", 10000, 30000, 0).remaining, 20000, "no Price: up to the minimum")
+end)
+
+test("migrate: 1.2.0's minPayment becomes the Price", function()
+    local raw = Transfer.migrate({ minPayment = 25000 })
+    eq(raw.price, 25000)
+    eq(raw.minPayment, nil, "the new Minimum payment gets its default")
+    raw = Transfer.migrate({ price = 40000, minPayment = 30000 })
+    eq(raw.price, 40000, "already migrated: untouched")
+    eq(raw.minPayment, 30000)
+end)
+
+test("clampMinimum lowers the Minimum payment to the Price", function()
+    local settings = { price = 20000, minPayment = 30000 }
+    eq(Transfer.clampMinimum(settings), true)
+    eq(settings.minPayment, 20000)
+    eq(Transfer.clampMinimum({ price = 0, minPayment = 30000 }), false, "no Price: keep")
+    eq(Transfer.clampMinimum({ price = 40000, minPayment = 30000 }), false)
+end)
+
+test("import of a 1.2.0 export: its minPayment becomes the Price", function()
+    local old = copy(ns.ACCOUNT_DEFAULTS)
+    old.price = nil
+    old.minPayment = 25000 -- in 1.2.0 this was the price
+    local imported = assert(Transfer.parse(Transfer.export(old), ns.ACCOUNT_DEFAULTS))
+    eq(imported.price, 25000)
+    eq(imported.minPayment, 25000, "default 3g, lowered to the 2.5g Price")
+end)
+
 -- Messages and ledger -------------------------------------------------------------------
 
 test("splitMessage", function()
