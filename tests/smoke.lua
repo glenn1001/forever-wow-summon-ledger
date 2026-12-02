@@ -770,7 +770,7 @@ do
     ns.char.role = "summoner"
     ns.char.stop = 4
     check(shown("advertiserName") and shown("summonText:3") and shown("zones:1") and shown("text:checkin"), "summoner settings")
-    check(not shown("minLevel") and not shown("minPayment") and not shown("text:info"), "summoner (not Westfall): no minimum level or payment")
+    check(not shown("minLevel") and shown("minPayment") and not shown("text:info"), "summoner (not Westfall): payment settings, no minimum level (#27)")
     ns.char.stop = 1
     check(shown("minPayment") and shown("text:paid"), "Westfall Summoner sets the minimum payment")
     ns.char.role = "helper"
@@ -1395,6 +1395,68 @@ do
     check(not shown("text:staffReply"), "#10: not in the Advertiser's settings")
     ns.char.role = "helper"
     check(shown("text:staffReply"), "#10: in the Helper's settings")
+end
+
+-- ===================================================================================
+-- Issue #27: every Summoner moves payers; no payment whispers to groups 3-4
+-- ===================================================================================
+do
+    local ns = loadAddon("Lock Smith", true)
+    ns.char.role, ns.char.stop = "summoner", 4 -- Loch Modan, not Westfall
+    ns.settings.price, ns.settings.minPayment = 35000, 30000
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].rank = 5, 1
+    table.insert(W.members, { name = "Late Payer", subgroup = 1, level = 20, zone = "Loch Modan", online = true, rank = 0 })
+    table.insert(W.members, { name = "Short Payer", subgroup = 2, level = 20, zone = "Loch Modan", online = true, rank = 0 })
+    table.insert(W.members, { name = "Already Paid", subgroup = 3, level = 20, zone = "Loch Modan", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+
+    trade("Late Payer", 30000)
+    advance(1)
+    local g = memberByName("Late Payer").subgroup
+    check(g == 3 or g == 4, "#27: a Loch Modan Summoner moves a payer to groups 3-4 (group " .. g .. ")")
+    check(lastWhisperTo("Late Payer") and lastWhisperTo("Late Payer"):find("Received 3g"), "#27: payment received whisper (groups 1-2)")
+
+    trade("Short Payer", 10000)
+    check(lastWhisperTo("Short Payer") and lastWhisperTo("Short Payer"):find("another 2g 50s"), "#27: underpaid whisper in groups 1-2, up to the Price")
+
+    local rows, sent = #ns.db.ledger, #W.whispers
+    trade("Already Paid", 5000)
+    check(#W.whispers == sent, "#27: a tip from groups 3-4 gets no whisper")
+    check(#ns.db.ledger == rows + 1, "#27: ... but is in the ledger")
+    trade("Already Paid", 40000)
+    check(#W.whispers == sent and memberByName("Already Paid").subgroup == 3, "#27: even a full payment from groups 3-4: no whisper, no move")
+
+    trade("Outsider", 30000)
+    check(lastWhisperTo("Outsider") == nil and not contains(W.invites, "Outsider"), "#27: Summoner, payer outside the raid: no whisper, no invite")
+    check(ns.db.ledger[#ns.db.ledger].from == "Outsider", "#27: ... recorded in the ledger")
+
+    -- Helpers only record.
+    ns = loadAddon("Helpy Help", true)
+    ns.char.role, ns.char.stop = "helper", 4
+    ns.settings.price = 35000
+    W.inRaid = true
+    W.members[1].subgroup = 5
+    table.insert(W.members, { name = "Payer", subgroup = 1, level = 20, zone = "Loch Modan", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    trade("Payer", 35000)
+    advance(1)
+    check(lastWhisperTo("Payer") == nil and memberByName("Payer").subgroup == 1 and #ns.db.ledger == 1, "#27: Helper: ledger only")
+
+    -- Advertiser: a tip from groups 3-4 gets no whisper either.
+    ns = loadAddon("Adv Lord", true)
+    ns.char.role = "advertiser"
+    ns.settings.price = 35000
+    W.inRaid = true
+    W.members[1].subgroup, W.members[1].rank = 5, 2
+    table.insert(W.members, { name = "Tipper", subgroup = 4, level = 20, zone = "Westfall", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+    trade("Tipper", 5000)
+    check(lastWhisperTo("Tipper") == nil, "#27: Advertiser: no whisper to groups 3-4")
 end
 
 for _, line in ipairs(handlerErrors) do

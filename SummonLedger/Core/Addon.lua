@@ -137,10 +137,6 @@ function ns.myStop()
     return ns.settings.stops[ns.char.stop], ns.char.stop
 end
 
-function ns.isFirstStopSummoner()
-    return ns.role() == "summoner" and ns.char.stop == 1
-end
-
 function ns.startShift()
     if ns.db.shift.on then
         ns.print("Shift is already on.")

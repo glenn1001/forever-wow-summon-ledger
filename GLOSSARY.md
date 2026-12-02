@@ -32,7 +32,7 @@ _Avoid_: alt
 ## Service
 
 **Package**
-What a Customer buys: a summon to every Stop, paid once. Paid either to the Advertiser before the first summon, or to the Summoner of the First Stop after arriving there.
+What a Customer buys: a summon to every Stop, paid once. Paid to the Advertiser before the first summon, or to a Summoner, usually the one of the First Stop after arriving there. Gold from a Customer who has already paid is a tip.
 _Avoid_: single summon
 
 **Stop**
