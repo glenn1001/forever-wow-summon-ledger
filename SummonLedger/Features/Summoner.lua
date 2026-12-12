@@ -348,6 +348,28 @@ ns.on("CHAT_MSG_WHISPER", function(text, sender)
     Api.whisper(name, Summoner.staffReplyText())
 end)
 
+-- Accept the Advertiser's invite (#29) ------------------------------------------------------
+-- AcceptGroup() is what Blizzard's own invite dialog calls; afterwards the dialog is hidden.
+
+ns.on("PARTY_INVITE_REQUEST", function(inviter)
+    local role = ns.role()
+    if not ns.shiftOn() or (role ~= "summoner" and role ~= "helper") then
+        return
+    end
+    if Api.isSecret(inviter) then
+        return
+    end
+    local name = Api.normalize(inviter)
+    if not name or not isAdvertiser(name) then
+        return -- invites from anyone else stay manual
+    end
+    AcceptGroup()
+    if StaticPopup_Hide then
+        StaticPopup_Hide("PARTY_INVITE")
+    end
+    ns.print("Accepted the invite from " .. Api.displayName(name) .. ".")
+end)
+
 -- Check-in ------------------------------------------------------------------------------
 
 function Summoner.reportForDuty()
