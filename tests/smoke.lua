@@ -99,6 +99,12 @@ local function setupGlobals()
     _G.StaticPopup_Show = function(name, arg)
         W.popup = { name = name, arg = arg }
     end
+    _G.StaticPopup_Hide = function(name)
+        W.hiddenPopup = name
+    end
+    _G.AcceptGroup = function()
+        W.accepted = (W.accepted or 0) + 1
+    end
     _G.SlashCmdList = {}
     _G.YES, _G.NO = "Yes", "No"
     _G.tinsert = table.insert
@@ -1457,6 +1463,39 @@ do
     advance(1)
     trade("Tipper", 5000)
     check(lastWhisperTo("Tipper") == nil, "#27: Advertiser: no whisper to groups 3-4")
+end
+
+-- ===================================================================================
+-- Issue #29: Summoners and Helpers accept the Advertiser's invite
+-- ===================================================================================
+do
+    local accountDB = { shift = { on = true }, settings = { advertiser = "Adv Lord" } }
+    local ns = loadAddon("Lock Smith", true, accountDB, { role = "summoner", stop = 2 })
+    fire("PARTY_INVITE_REQUEST", "Adv Lord", false, false, false, true, false, false, "guid", false)
+    check(W.accepted == 1 and W.hiddenPopup == "PARTY_INVITE", "#29: Summoner accepts the Advertiser's invite and closes the dialog")
+    check((W.printed[#W.printed] or ""):find("Accepted the invite from Adv Lord"), "#29: says so in chat")
+
+    fire("PARTY_INVITE_REQUEST", "Random Guy")
+    check(W.accepted == 1, "#29: an invite from someone else stays manual")
+
+    ns = loadAddon("Helpy Help", true, accountDB, { role = "helper", stop = 3 })
+    fire("PARTY_INVITE_REQUEST", "Adv Lord")
+    check(W.accepted == 1, "#29: Helper accepts it too")
+
+    accountDB.shift.on = false
+    ns = loadAddon("Helpy Help", true, accountDB, { role = "helper", stop = 3 })
+    fire("PARTY_INVITE_REQUEST", "Adv Lord")
+    check(W.accepted == nil, "#29: Shift off: manual")
+
+    accountDB.shift.on = true
+    ns = loadAddon("Other Char", true, accountDB, { role = "advertiser", stop = 1 })
+    fire("PARTY_INVITE_REQUEST", "Adv Lord")
+    check(W.accepted == nil, "#29: not for the Advertiser role")
+
+    accountDB.settings.advertiser = ""
+    ns = loadAddon("Lock Smith", true, accountDB, { role = "summoner", stop = 2 })
+    fire("PARTY_INVITE_REQUEST", "Adv Lord")
+    check(W.accepted == nil, "#29: no Advertiser name set: manual")
 end
 
 for _, line in ipairs(handlerErrors) do
