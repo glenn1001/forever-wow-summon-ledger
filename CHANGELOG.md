@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 - 2026-12-26
+
+- Fixed: Summoners and Helpers on a Shift now accept the Advertiser's invite automatically (#29). The invite dialog closes and the chat says "Accepted the invite from <Advertiser>." Invites from anyone else, or outside a Shift, stay manual.
+
 ## 1.5.1 - 2026-12-26
 
 - Fixed: the Thoradin's Wall Summoner skipped paid Customers who had walked from Loch Modan over the border into the Wetlands. **Summon next** at the Final Stop now also offers paid Customers standing in the Wetlands. The Loch Modan Stop itself still only covers Loch Modan.
