@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-26
+
+- Fixed: the Thoradin's Wall Summoner skipped paid Customers who had walked from Loch Modan over the border into the Wetlands. **Summon next** at the Final Stop now also offers paid Customers standing in the Wetlands. The Loch Modan Stop itself still only covers Loch Modan.
+
 ## 1.5.0 - 2026-12-02
 
 - Changed: **every Summoner** (not only Westfall's) moves a Customer from groups 1-2 to groups 3-4 once they've paid the Minimum payment, with the usual whispers (#27).
