@@ -415,8 +415,17 @@ function Rules.nextSummonTarget(roster, ctx)
     else
         -- Every later summon needs the Package paid: groups 3-4 only.
         local previous = stops[stopIndex - 1]
+        local extraZones = {}
+        if stopIndex == #stops then
+            for _, z in ipairs(ns.FINAL_STOP_EXTRA_PICKUP_ZONES or {}) do
+                extraZones[#extraZones + 1] = z:lower()
+            end
+        end
+        local function atPickup(zone)
+            return Rules.zoneMatchesStop(zone, previous) or (zone ~= nil and inList(zone:lower(), extraZones))
+        end
         for _, m in ipairs(roster) do
-            if Rules.isPaidGroup(m.subgroup) and eligible(m) and Rules.zoneMatchesStop(m.zone, previous) then
+            if Rules.isPaidGroup(m.subgroup) and eligible(m) and atPickup(m.zone) then
                 candidates[#candidates + 1] = m
             end
         end

@@ -373,6 +373,20 @@ test("Later Stops: only paid Customers standing at the previous Stop", function(
     eq(info.delivered, 0)
 end)
 
+test("Final Stop: paid Customers in Loch Modan or just over the Wetlands border", function()
+    local roster = {
+        member(1, "Loch", 3, "Loch Modan"),
+        member(2, "Wet", 4, "Wetlands"),
+        member(3, "WetUnpaid", 1, "Wetlands"),
+        member(4, "Behind", 3, "Stonetalon Mountains"),
+    }
+    local _, info = Rules.nextSummonTarget(roster, ctx(5))
+    eq(info.candidates, 2, "Loch + Wet")
+    eq(Rules.stopIndexOfZone("Wetlands", stops), nil, "the Wetlands isn't part of the Loch Modan Stop")
+    roster = { member(1, "Wet", 3, "Wetlands") }
+    eq(Rules.nextSummonTarget(roster, ctx(4)), nil, "only the Final Stop picks up from the Wetlands")
+end)
+
 -- Log off (#11) ------------------------------------------------------------------------
 
 test("logoffState: busy while Customers can be summoned, ready when only pending are left", function()

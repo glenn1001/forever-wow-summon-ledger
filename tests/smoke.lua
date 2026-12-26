@@ -1093,6 +1093,23 @@ do
     check(ns.settings.texts.logoffFinal == "my own text", "0.5.1: edited Final Stop text kept")
 end
 
+-- The Final Stop Summoner also summons paid Customers who walked over the Wetlands border.
+do
+    local ns = loadAddon("Lock")
+    ns.char.role = "summoner"
+    ns.char.stop = 5
+    W.inRaid = true
+    W.members[1].subgroup = 5
+    W.members[1].zone = "Arathi Highlands"
+    table.insert(W.members, { name = "Wet", subgroup = 3, level = 20, zone = "Wetlands", online = true, rank = 0 })
+    SlashCmdList.SUMMONLEDGER("on")
+    fire("GROUP_ROSTER_UPDATE")
+    advance(1)
+    local button = _G.SummonLedgerSummonButton
+    button.scripts.PreClick(button)
+    check(button:GetAttribute("macrotext") == "/target Wet\n/cast Ritual of Summoning", "Final Stop summons the paid Customer from the Wetlands")
+end
+
 -- ===================================================================================
 -- Issue #18: the roster's zone text can be a subzone; the map gives the zone
 -- ===================================================================================
