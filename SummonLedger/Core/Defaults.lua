@@ -30,6 +30,9 @@ ns.SUMMON_PENDING_SECONDS = 90
 
 -- A summon is delivered once the Customer is in the Stop's zone AND this close to the Summoner.
 ns.ARRIVAL_RANGE_YARDS = 30
+-- The Final Stop Summoner also summons paid Customers from these zones, besides the previous
+-- Stop's: the Loch Modan quest ends near the Wetlands border and Customers sometimes walk over it.
+ns.FINAL_STOP_EXTRA_PICKUP_ZONES = { "Wetlands" }
 
 -- Account-wide settings (SummonLedgerDB.settings). Shared by every character of this player.
 -- Everything is account-wide except a character's role and Stop (issue #6).
